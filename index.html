@@ -124,6 +124,7 @@ function startMusic(){
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   if(!musicContext){musicContext=new AC();musicMaster=musicContext.createGain();musicMaster.gain.value=0.12;musicMaster.connect(musicContext.destination);}
   if(musicContext.state==='suspended')musicContext.resume();
+  musicMaster.gain.setTargetAtTime(0.12,musicContext.currentTime,0.08);
   if(musicTimer)return;
   const notes=[55,55,65.41,73.42,55,55,82.41,73.42];
   const beat=()=>{
@@ -288,6 +289,7 @@ function nextWorkday(){
 }
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{feedback('tap');state.tab=b.dataset.tab;render()}));
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('nav button'))feedback('tap')});
+document.addEventListener('pointerdown',()=>{if(state.gameStarted&&state.settings.music)startMusic()},{once:true});
 
 render();
 if(!state.gameStarted){
