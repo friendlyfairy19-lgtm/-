@@ -330,21 +330,10 @@ document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',
  applyTheme();
  save()
 }
-function restoreRequests(){
- state.gameStarted=true;
- state.shiftEnded=false;
- state.active=[];
- state.dailySeen=[];
- state.processedToday=0;
- seedDay(false);
- state.tab='apps';
- save();
- render();
-}
 function apps(){
- if(state.shiftEnded)return `<div class="card empty"><h2>${T('shiftDone')}</h2><p>${T('nextDay')}</p><button class="btn" onclick="report()">Отчёт за день</button><button class="btn secondary" style="width:100%;margin-top:9px" onclick="restoreRequests()">Восстановить заявки</button></div>`;
+ if(state.shiftEnded)return `<div class="card empty"><h2>${T('shiftDone')}</h2><p>${T('nextDay')}</p><button class="btn" onclick="report()">Отчёт за день</button></div>`;
  let lim=dailyLimit();
- if(!state.active.length)return `<div class="card empty"><h2>Заявки не загрузились</h2><p>Список автомобилей пуст. Нажми, чтобы восстановить заявки.</p><div class="note">${T('daily')}: ${state.processedToday}/${lim}</div><button class="btn" onclick="restoreRequests()">Восстановить заявки</button></div>`;
+ if(!state.active.length){state.shiftEnded=false;seedDay(false);save();}
  return `<div class="daylimit">${T('daily')}: ${state.processedToday}/${lim} · ${T('limit')}: ${lim}</div>`+state.active.map(id=>{
   let c=catalog[id],p=state.gallery[id]||0,o=currentOffer(id),ch=chance(c,o),ins=state.inspections[id]||{},hasPhotos=Array.isArray(c.photos)&&c.photos.length;
   return `<section class="card" id="car-${id}">
@@ -456,42 +445,19 @@ function nextWorkday(){
  seedDay(true);save();render();
 }
 // Rebuild the Requests tab as a fresh control and give it an isolated render path.
-function rebuildRequestsTab(){
+function bindNavigation(){
  const nav=document.getElementById('nav');
- if(!nav)return;
- const oldButton=nav.querySelector('button[data-tab="apps"]');
- if(oldButton)oldButton.remove();
- const button=document.createElement('button');
- button.type='button';
- button.dataset.tab='apps';
- button.innerHTML='<i>Заявки</i>';
- button.addEventListener('click',()=>{
+ if(!nav||nav.dataset.bound==='true')return;
+ nav.dataset.bound='true';
+ nav.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-tab]');
+  if(!button||!nav.contains(button))return;
   feedback('tap');
-  state.tab='apps';
-  if(state.gameStarted&&!state.shiftEnded&&(!Array.isArray(state.active)||state.active.length===0)){
-   state.active=[];state.dailySeen=Array.isArray(state.dailySeen)?state.dailySeen:[];
-   fillRequests(dailyLimit());
-  }
-  try{
-   applyTheme();
-   app.innerHTML=header()+apps();
-   applyTheme();
-   document.querySelectorAll('#nav button').forEach(item=>item.classList.toggle('active',item===button));
-   save();
-  }catch(err){
-   console.error('ROLF requests tab render failed',err);
-   const detail=String(err&&err.message?err.message:err);
-   app.innerHTML='<section class="card empty"><h2>Не удалось загрузить заявки</h2><p>Возникла ошибка при построении карточек автомобилей.</p><p class="note" id="request-error-detail"></p><button class="btn" type="button" onclick="restoreRequests()">Восстановить заявки</button><button class="btn secondary" type="button" style="width:100%;margin-top:9px" onclick="refreshApp()">Обновить приложение</button></section>';
-   const detailNode=document.getElementById('request-error-detail');
-   if(detailNode)detailNode.textContent='Техническая причина: '+detail;
-  }
+  state.tab=button.dataset.tab;
+  render();
  });
- nav.insertBefore(button,nav.firstChild);
- nav.querySelectorAll('button:not([data-tab="apps"])').forEach(item=>item.addEventListener('click',()=>{
-  feedback('tap');state.tab=item.dataset.tab;render();
- }));
 }
-rebuildRequestsTab();
+bindNavigation();
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('nav button'))feedback('tap')});
 document.addEventListener('pointerdown',()=>{unlockSound();if(state.gameStarted&&state.settings.music)startMusic();},{capture:true});
 document.addEventListener('touchstart',unlockSound,{passive:true,capture:true});
@@ -503,7 +469,7 @@ state.active=Array.isArray(state.active)?state.active.filter(id=>Number.isIntege
 state.dailySeen=Array.isArray(state.dailySeen)?state.dailySeen.filter(id=>Number.isInteger(id)&&id>=0&&id<catalog.length):[];
 if(!Array.isArray(state.deals))state.deals=[];
 if(!Array.isArray(state.logs))state.logs=[];
-if(state.gameStarted&&state.active.length===0&&(!state.shiftEnded||state.processedToday<dailyLimit())){state.shiftEnded=false;seedDay(false);}
+if(state.gameStarted&&state.active.length===0&&!state.shiftEnded){seedDay(false);}
 // First render is synchronous after request recovery.
 try{render();}catch(err){console.error('ROLF initial render failed',err);state.active=[];state.dailySeen=[];state.shiftEnded=false;seedDay(false);try{render();}catch(retryError){console.error('ROLF recovery render failed',retryError);app.innerHTML='<section class="card empty"><h2>Не удалось загрузить заявки</h2><p>Перезапусти приложение.</p></section>';}}
 // Replay the brand intro on every real app launch and restore the screen after iOS page resume.
