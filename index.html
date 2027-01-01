@@ -47,6 +47,12 @@ nav button{border:0;background:none;color:#777;font-size:11px;font-weight:650;pa
 @media(min-width:600px){main{padding-top:20px}.card{padding:16px}}
 </style></head><body>
 <div id="splash"><b>РОЛЬФ</b></div>
+<div id="start-screen" style="display:none;position:fixed;inset:0;background:#fff;z-index:15;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px">
+  <div style="font-size:42px;font-weight:900;color:#d71920;margin-bottom:18px">РОЛЬФ</div>
+  <div style="font-size:22px;font-weight:700;margin-bottom:12px">Готовы начать рабочий день?</div>
+  <div style="color:#777;margin-bottom:24px">Рабочая смена с 10:00 до 19:00</div>
+  <button class="btn" onclick="startShift()">Начать смену</button>
+</div>
 <header><div class="logo">РОЛЬФ</div></header>
 <main id="app"></main>
 <nav id="nav">
@@ -62,7 +68,7 @@ let state={
  cash:4000000,day:1,hour:10,minute:0,tab:'apps',next:0,
  active:[],dailySeen:[],processedToday:0,gallery:{},offers:{},inspections:{},
  owned:{gauge:false,scanner:false},skills:{neg:0,val:0,tech:0},
- deals:[],logs:[],shiftEnded:false,settings:{sound:true,haptics:true,language:'ru'}
+ deals:[],logs:[],shiftEnded:false,gameStarted:false,settings:{sound:true,haptics:true,language:'ru'}
 };
 try{
  const saved=JSON.parse(localStorage.getItem('rolf-save-v6'));
@@ -106,12 +112,29 @@ function currentOffer(id){let c=catalog[id];return state.offers[id]??Math.round(
 function dailyLimit(){return state.day>=3?5:3}
 if(!Array.isArray(state.active))state.active=[];if(!Array.isArray(state.dailySeen))state.dailySeen=[];if(!state.active.length&&!state.shiftEnded)seedDay(false);
 function header(){return `<div class="topline"><span>${T('day')} ${state.day} · ${String(state.hour).padStart(2,'0')}:${String(state.minute).padStart(2,'0')}</span><span class="money">${T('budget')}: ${fmt(state.cash)}</span></div>`}
+function startShift(){
+  state.gameStarted=true;
+  state.hour=10;
+  state.minute=0;
+  localStorage.setItem('rolf-save-v6',JSON.stringify(state));
+  document.getElementById('start-screen').style.display='none';
+  render();
+}
+function resetGame(){
+  if(!confirm('Начать игру сначала? Весь текущий прогресс будет потерян.'))return;
+  localStorage.removeItem('rolf-save-v6');
+  location.reload();
+}
 function render(){
  function menu(){return `<section class="card"><h2>${T('menu')}</h2><div class="row"><b>${T('settings')}</b><button class="smallbtn" onclick="state.tab='settings';render()">${T('settings')}</button></div></section>`}
 function settings(){return `<section class="card"><h2>${T('settingsTitle')}</h2>
 <div class="setting"><div><b>${T('sounds')}</b><div class="note">${T('soundDesc')}</div></div><input type="checkbox" ${state.settings.sound?'checked':''} onchange="state.settings.sound=this.checked;save();render()"></div>
 <div class="setting"><div><b>${T('vibration')}</b><div class="note">${T('vibrationDesc')}</div></div><input type="checkbox" ${state.settings.haptics?'checked':''} onchange="state.settings.haptics=this.checked;save();render()"></div>
 <div class="setting"><div><b>${T('language')}</b><div class="note">${T('russian')} / ${T('english')}</div></div><select onchange="state.settings.language=this.value;save();render()" style="padding:8px;border:1px solid #ddd;border-radius:8px"><option value="ru" ${state.settings.language==='ru'?'selected':''}>Русский</option><option value="en" ${state.settings.language==='en'?'selected':''}>English</option></select></div>
+<div style="margin-top:20px;padding:14px;border:1px solid #ddd;border-radius:12px">
+  <b>Игровой процесс</b>
+  <button class="btn secondary" style="width:100%;margin-top:10px" onclick="resetGame()">Начать игру сначала</button>
+</div>
 <button class="btn secondary" style="margin-top:12px" onclick="state.tab='menu';render()">${T('back')}</button></section>`}
 document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===state.tab);let i=b.querySelector('i');if(i)i.textContent=T(({apps:'navApps',shop:'navShop',skills:'navSkills',deals:'navDeals',menu:'navMenu'})[b.dataset.tab])});
  app.innerHTML=header()+(state.tab==='apps'?apps():state.tab==='shop'?shop():state.tab==='skills'?skills():state.tab==='deals'?deals():state.tab==='settings'?settings():menu());
@@ -206,7 +229,7 @@ function deals(){
 let en=state.settings.language==='en';
 return `<section class="card"><h2>${T('dealsTitle')}</h2>${state.deals.length?state.deals.map(d=>`<div class="row"><div><b>${d.name}</b><div class="note">${en?'Day':'День'} ${d.day} · ${en?'Buyout':'Выкуп'} ${fmt(d.offer)} · ${en?'Preparation':'Подготовка'} ${fmt(d.repair)}</div></div><b class="${d.profit>=0?'good':'bad'}">${fmt(d.profit)}</b></div>`).join(''):'<div class="empty">'+T('noDeals')+'</div>'}</section><section class="card"><h3>${T('shift')}</h3><p class="note">${en?'Shift: 10:00–19:00. In this test build, advance time with the button below.':'Смена: 10:00–19:00. Время в тестовой версии можно продвигать кнопкой ниже.'}</p><button class="btn secondary" onclick="advance()">${T('advance')}</button></section>`
 }
-function advance(){state.hour++;if(state.hour>=19){state.hour=19;state.shiftEnded=true}render()}
+function advance(){if(state.hour<19)state.hour++;if(state.hour>=19){state.hour=19;state.shiftEnded=true}localStorage.setItem('rolf-save-v6',JSON.stringify(state));render()}
 function report(){
  let profit=state.deals.filter(d=>d.day===state.day).reduce((a,d)=>a+d.profit,0);
  alert('Итоги дня '+state.day+'\\nСделок: '+state.deals.filter(d=>d.day===state.day).length+'\\nОбработано заявок: '+state.processedToday+'\\nРасчётная прибыль: '+fmt(profit)+'\\nБюджет: '+fmt(state.cash));
@@ -220,5 +243,8 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('nav button'))feedback('tap')});
 
 render();
+if(!state.gameStarted){
+  document.getElementById('start-screen').style.display='flex';
+}
 </script></body></html>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
