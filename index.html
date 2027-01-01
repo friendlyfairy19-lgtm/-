@@ -79,13 +79,13 @@ let state={
  cash:4000000,day:1,hour:10,minute:0,tab:'apps',next:0,
  active:[],dailySeen:[],processedToday:0,gallery:{},offers:{},inspections:{},
  owned:{gauge:false,scanner:false},skills:{neg:0,val:0,tech:0},
- deals:[],logs:[],shiftEnded:false,gameStarted:false,settings:{sound:true,haptics:true,language:'ru'}
+ deals:[],logs:[],shiftEnded:false,gameStarted:false,settings:{sound:true,music:true,haptics:true,language:'ru'}
 };
 try{
  const saved=JSON.parse(localStorage.getItem('rolf-save-v6'));
  if(saved && typeof saved==='object'){
   state={...state,...saved,
-   settings:{sound:true,haptics:true,language:'ru',...(saved.settings||{})},
+   settings:{sound:true,music:true,haptics:true,language:'ru',...(saved.settings||{})},
    owned:{gauge:false,scanner:false,...(saved.owned||{})},
    skills:{neg:0,val:0,tech:0,...(saved.skills||{})}
   };
@@ -117,6 +117,38 @@ function seedDay(keepActive=false){
 function sound(kind='tap'){if(!state.settings.sound)return;try{let C=window.AudioContext||window.webkitAudioContext;if(!C)return;let c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=kind==='success'?740:kind==='fail'?190:kind==='slider'?360:520;g.gain.value=.035;o.start();o.stop(c.currentTime+(kind==='slider'?.025:.055));o.onended=()=>c.close()}catch(e){}}
 let lastHaptic=0;
 function buzz(kind='tap'){if(!state.settings.haptics||!navigator.vibrate)return;let now=Date.now();if(kind==='slider'&&now-lastHaptic<75)return;lastHaptic=now;navigator.vibrate(kind==='success'?[25,35,45]:kind==='fail'?90:kind==='slider'?8:12)}
+
+let musicContext=null,musicTimer=null,musicStep=0,musicMaster=null;
+function startMusic(){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  if(!musicContext){musicContext=new AC();musicMaster=musicContext.createGain();musicMaster.gain.value=0.12;musicMaster.connect(musicContext.destination);}
+  if(musicContext.state==='suspended')musicContext.resume();
+  if(musicTimer)return;
+  const notes=[55,55,65.41,73.42,55,55,82.41,73.42];
+  const beat=()=>{
+   if(!musicContext||musicContext.state!=='running')return;
+   const t=musicContext.currentTime,root=notes[musicStep%notes.length];
+   const bass=musicContext.createOscillator(),bg=musicContext.createGain();
+   bass.type='sawtooth';bass.frequency.setValueAtTime(root,t);
+   bg.gain.setValueAtTime(0.0001,t);bg.gain.exponentialRampToValueAtTime(0.10,t+0.025);bg.gain.exponentialRampToValueAtTime(0.0001,t+0.42);
+   bass.connect(bg);bg.connect(musicMaster);bass.start(t);bass.stop(t+0.44);
+   if(musicStep%2===0){
+    const kick=musicContext.createOscillator(),kg=musicContext.createGain();
+    kick.type='sine';kick.frequency.setValueAtTime(95,t);kick.frequency.exponentialRampToValueAtTime(42,t+0.16);
+    kg.gain.setValueAtTime(0.0001,t);kg.gain.exponentialRampToValueAtTime(0.20,t+0.008);kg.gain.exponentialRampToValueAtTime(0.0001,t+0.19);
+    kick.connect(kg);kg.connect(musicMaster);kick.start(t);kick.stop(t+0.2);
+   }
+   musicStep++;
+  };
+  beat();musicTimer=setInterval(beat,600);
+ }catch(e){}
+}
+function stopMusic(){
+ if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
+ if(musicMaster&&musicContext){musicMaster.gain.setTargetAtTime(0,musicContext.currentTime,0.08);}
+}
+
 function feedback(kind='tap'){sound(kind);buzz(kind)}
 function chance(car,offer){return Math.max(5,Math.min(95,Math.round(5+90*(offer-.82*car.market)/(.18*car.market))+state.skills.neg*5))}
 function sliderProgress(car,offer){let min=Math.round(car.market*.55/1000)*1000,max=Math.round(car.market*1.03/1000)*1000;return Math.max(0,Math.min(1,(offer-min)/(max-min)))}
@@ -127,6 +159,7 @@ if(!Array.isArray(state.active))state.active=[];if(!Array.isArray(state.dailySee
 function header(){return `<div class="topline"><span>${T('day')} ${state.day} · ${String(state.hour).padStart(2,'0')}:${String(state.minute).padStart(2,'0')}</span><span class="money">${T('budget')}: ${fmt(state.cash)}</span></div>`}
 function startShift(){
   state.gameStarted=true;
+  if(state.settings.music)startMusic();
   state.hour=10;
   state.minute=0;
   localStorage.setItem('rolf-save-v6',JSON.stringify(state));
@@ -140,7 +173,7 @@ function resetGame(){
 }
 function render(){
  function menu(){let en=state.settings.language==='en',n=state.deals.length,p=state.deals.reduce((a,d)=>a+d.profit,0);return `<section class="page-hero"><div class="page-eyebrow">РОЛЬФ · CONTROL CENTER</div><h2>${en?'Your dealership':'Твой автосалон'}</h2><p>${en?'Your workspace for managing the dealership.':'Всё для управления автосалоном — в одном месте.'}</p><span class="page-chip">ДЕНЬ ${state.day}</span><span class="page-chip">БЮДЖЕТ · ${fmt(state.cash)}</span></section><div class="section-heading"><b>Управление</b><span>WORKSPACE</span></div><button class="menu-tile" onclick="state.tab='shop';render()"><span class="item-icon">⚙</span><span class="menu-tile-copy"><b>Магазин оборудования</b><small>Профессиональные инструменты для осмотра</small></span><span class="menu-arrow">›</span></button><button class="menu-tile" onclick="state.tab='skills';render()"><span class="item-icon">✦</span><span class="menu-tile-copy"><b>Развитие навыков</b><small>Прокачивай переговоры и экспертизу</small></span><span class="menu-arrow">›</span></button><button class="menu-tile" onclick="state.tab='deals';render()"><span class="item-icon">↗</span><span class="menu-tile-copy"><b>История сделок</b><small>Все выкупы и финансовые результаты</small></span><span class="menu-arrow">›</span></button><button class="menu-tile" onclick="state.tab='settings';render()"><span class="item-icon">☷</span><span class="menu-tile-copy"><b>Настройки игры</b><small>Звук, вибрация и язык</small></span><span class="menu-arrow">›</span></button><div class="section-heading"><b>Твои результаты</b><span>SUMMARY</span></div><div class="deal-summary"><div class="deal-kpi"><small>Всего сделок</small><b>${n}</b></div><div class="deal-kpi"><small>Общий результат</small><b class="${p>=0?'good':'bad'}">${fmt(p)}</b></div></div>`;}
-function settings(){return `<section class="page-hero"><div class="page-eyebrow">РОЛЬФ · PERSONALIZE</div><h2>${T('settingsTitle')}</h2><p>Настрой игровой процесс под себя. Изменения сохраняются автоматически.</p><span class="page-chip">⚙ ПАРАМЕТРЫ ИГРЫ</span></section><section class="settings-card"><div class="setting"><div><b>${T('sounds')}</b><div class="note">${T('soundDesc')}</div></div><input type="checkbox" ${state.settings.sound?'checked':''} onchange="state.settings.sound=this.checked;save();render()"></div><div class="setting"><div><b>${T('vibration')}</b><div class="note">${T('vibrationDesc')}</div></div><input type="checkbox" ${state.settings.haptics?'checked':''} onchange="state.settings.haptics=this.checked;save();render()"></div><div class="setting"><div><b>${T('language')}</b><div class="note">${T('russian')} / ${T('english')}</div></div><select onchange="state.settings.language=this.value;save();render()" style="padding:8px;border:1px solid #ddd;border-radius:8px"><option value="ru" ${state.settings.language==='ru'?'selected':''}>Русский</option><option value="en" ${state.settings.language==='en'?'selected':''}>English</option></select></div></section><section class="card"><div class="page-eyebrow" style="color:var(--red)">GAME DATA</div><h3 style="margin-top:8px">Игровой процесс</h3><p class="note">Можно начать карьеру автодилера заново. Текущий прогресс будет сброшен.</p><button class="btn secondary" style="width:100%;margin-top:10px" onclick="resetGame()">Начать игру сначала</button></section><button class="btn secondary" style="width:100%" onclick="state.tab='menu';render()">← ${T('back')}</button>`;}
+function settings(){return `<section class="page-hero"><div class="page-eyebrow">РОЛЬФ · PERSONALIZE</div><h2>${T('settingsTitle')}</h2><p>Настрой игровой процесс под себя. Изменения сохраняются автоматически.</p><span class="page-chip">⚙ ПАРАМЕТРЫ ИГРЫ</span></section><section class="settings-card"><div class="setting"><div><b>${T('sounds')}</b><div class="note">${T('soundDesc')}</div></div><input type="checkbox" ${state.settings.sound?'checked':''} onchange="state.settings.sound=this.checked;save();render()"></div><div class="setting"><div><b>Фоновая музыка</b><div class="note">Энергичный автомобильный саундтрек · тихая громкость</div></div><input type="checkbox" ${state.settings.music?'checked':''} onchange="state.settings.music=this.checked;save();if(this.checked)startMusic();else stopMusic();render()"></div><div class="setting"><div><b>${T('vibration')}</b><div class="note">${T('vibrationDesc')}</div></div><input type="checkbox" ${state.settings.haptics?'checked':''} onchange="state.settings.haptics=this.checked;save();render()"></div><div class="setting"><div><b>${T('language')}</b><div class="note">${T('russian')} / ${T('english')}</div></div><select onchange="state.settings.language=this.value;save();render()" style="padding:8px;border:1px solid #ddd;border-radius:8px"><option value="ru" ${state.settings.language==='ru'?'selected':''}>Русский</option><option value="en" ${state.settings.language==='en'?'selected':''}>English</option></select></div></section><section class="card"><div class="page-eyebrow" style="color:var(--red)">GAME DATA</div><h3 style="margin-top:8px">Игровой процесс</h3><p class="note">Можно начать карьеру автодилера заново. Текущий прогресс будет сброшен.</p><button class="btn secondary" style="width:100%;margin-top:10px" onclick="resetGame()">Начать игру сначала</button></section><button class="btn secondary" style="width:100%" onclick="state.tab='menu';render()">← ${T('back')}</button>`;}
 
 document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===state.tab);let i=b.querySelector('i');if(i)i.textContent=T(({apps:'navApps',shop:'navShop',skills:'navSkills',deals:'navDeals',menu:'navMenu'})[b.dataset.tab])});
  app.innerHTML=header()+(state.tab==='apps'?apps():state.tab==='shop'?shop():state.tab==='skills'?skills():state.tab==='deals'?deals():state.tab==='report'?dayReport():state.tab==='settings'?settings():menu());
