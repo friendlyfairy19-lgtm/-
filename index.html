@@ -40,6 +40,11 @@ nav button.active{color:#171717}
 nav button::after{content:"";position:absolute;bottom:0;left:50%;width:0;height:2px;border-radius:2px;background:var(--red);transform:translateX(-50%);transition:width .18s ease}
 nav button.active::after{width:24px}
 nav i{font-style:normal}
+.report-hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#191919 0%,#303030 100%);color:#fff;border-radius:20px;padding:20px;margin:4px 0 18px;min-height:188px;box-shadow:0 10px 24px #00000018}
+.report-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.report-kicker{font-size:10px;font-weight:800;letter-spacing:1.2px;color:#ff777b}.report-day{font-size:10px;font-weight:750;letter-spacing:1px;color:#c9c9c9;border:1px solid #ffffff30;border-radius:20px;padding:6px 9px}
+.report-caption{position:relative;z-index:1;margin-top:24px;color:#c9c9c9;font-size:12px}.report-profit{position:relative;z-index:1;margin-top:5px;font-size:clamp(29px,8vw,39px);font-weight:850;letter-spacing:-1.3px;white-space:nowrap}.report-profit.negative{color:#ff8585}.report-foot{position:relative;z-index:1;display:flex;align-items:center;gap:7px;margin-top:12px;color:#c9c9c9;font-size:11px}.report-dot{width:7px;height:7px;border-radius:50%;background:#48c985;box-shadow:0 0 0 4px #48c98522}.report-decoration{position:absolute;width:175px;height:175px;border:1px solid #ffffff12;border-radius:50%;right:-65px;bottom:-90px}.report-decoration:before{content:"";position:absolute;inset:18px;border:1px solid #d7192038;border-radius:50%}
+.report-section-title{font-size:15px;font-weight:800;margin:0 0 10px}.report-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}.report-stat{position:relative;display:flex;flex-direction:column;gap:7px;background:#fff;border:1px solid var(--line);border-radius:15px;padding:13px;min-height:104px}.report-stat-icon{display:flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:8px;background:#fff0f0;color:var(--red);font-weight:900}.report-stat small{font-size:11px;color:#888}.report-stat b{font-size:23px;line-height:1;font-weight:850}.report-budget{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:15px;padding:15px;margin-bottom:12px}.report-budget span{display:block;font-size:13px;font-weight:750}.report-budget small{display:block;margin-top:4px;color:#888;font-size:10px}.report-budget b{font-size:17px;text-align:right;white-space:nowrap}.report-tip{display:flex;gap:11px;padding:13px 14px;border-radius:14px;background:#fff6f6;margin:0 0 16px}.report-tip>span{font-size:18px;color:var(--red)}.report-tip b{font-size:12px}.report-tip p{font-size:11px;line-height:1.45;color:#777;margin:4px 0 0}.report-next{width:100%;padding:15px 16px;display:flex;justify-content:space-between;align-items:center}.report-next span{font-size:19px}
+
 #start-screen .btn{flex:0 0 auto;width:auto;min-width:180px;max-width:240px;align-self:center}
 .row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f1f1f1;font-size:13px}
 .pill{font-size:11px;background:#f3f3f3;padding:4px 7px;border-radius:8px}
@@ -144,7 +149,7 @@ function settings(){return `<section class="card"><h2>${T('settingsTitle')}</h2>
 </div>
 <button class="btn secondary" style="margin-top:12px" onclick="state.tab='menu';render()">${T('back')}</button></section>`}
 document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===state.tab);let i=b.querySelector('i');if(i)i.textContent=T(({apps:'navApps',shop:'navShop',skills:'navSkills',deals:'navDeals',menu:'navMenu'})[b.dataset.tab])});
- app.innerHTML=header()+(state.tab==='apps'?apps():state.tab==='shop'?shop():state.tab==='skills'?skills():state.tab==='deals'?deals():state.tab==='settings'?settings():menu());
+ app.innerHTML=header()+(state.tab==='apps'?apps():state.tab==='shop'?shop():state.tab==='skills'?skills():state.tab==='deals'?deals():state.tab==='report'?dayReport():state.tab==='settings'?settings():menu());
  save()
 }
 function apps(){
@@ -238,14 +243,30 @@ let en=state.settings.language==='en';
 return `<section class="card"><h2>${T('dealsTitle')}</h2>${state.deals.length?state.deals.map(d=>`<div class="row"><div><b>${d.name}</b><div class="note">${en?'Day':'День'} ${d.day} · ${en?'Buyout':'Выкуп'} ${fmt(d.offer)} · ${en?'Preparation':'Подготовка'} ${fmt(d.repair)}</div></div><b class="${d.profit>=0?'good':'bad'}">${fmt(d.profit)}</b></div>`).join(''):'<div class="empty">'+T('noDeals')+'</div>'}</section><section class="card"><h3>${T('shift')}</h3><p class="note">${en?'Shift: 10:00–19:00. In this test build, advance time with the button below.':'Смена: 10:00–19:00. Время в тестовой версии можно продвигать кнопкой ниже.'}</p><button class="btn secondary" onclick="advance()">${T('advance')}</button></section>`
 }
 function advance(){if(state.hour<19)state.hour++;if(state.hour>=19){state.hour=19;state.shiftEnded=true}localStorage.setItem('rolf-save-v6',JSON.stringify(state));render()}
-function report(){
- let profit=state.deals.filter(d=>d.day===state.day).reduce((a,d)=>a+d.profit,0);
- alert('Итоги дня '+state.day+'\\nСделок: '+state.deals.filter(d=>d.day===state.day).length+'\\nОбработано заявок: '+state.processedToday+'\\nРасчётная прибыль: '+fmt(profit)+'\\nБюджет: '+fmt(state.cash));
- if(confirm('Начать следующий рабочий день?')){
-  state.day++;state.hour=10;state.minute=0;
-  seedDay(true);
-  render();
- }
+function report(){state.tab='report';render()}
+function dayReport(){
+ let dayDeals=state.deals.filter(d=>d.day===state.day);
+ let profit=dayDeals.reduce((a,d)=>a+d.profit,0);
+ let positive=profit>=0;
+ return `<section class="report-hero">
+   <div class="report-top"><span class="report-kicker">РОЛЬФ · СМЕНА ЗАВЕРШЕНА</span><span class="report-day">ДЕНЬ ${state.day}</span></div>
+   <div class="report-caption">Итоговая расчётная прибыль</div>
+   <div class="report-profit ${positive?'':'negative'}">${profit>0?'+':''}${fmt(profit)}</div>
+   <div class="report-foot"><span class="report-dot"></span> День закрыт. Хорошая работа!</div>
+   <div class="report-decoration"></div>
+  </section>
+  <div class="report-section-title">Результаты дня</div>
+  <section class="report-stats">
+   <div class="report-stat"><span class="report-stat-icon">↗</span><small>Сделок</small><b>${dayDeals.length}</b></div>
+   <div class="report-stat"><span class="report-stat-icon">✓</span><small>Обработано заявок</small><b>${state.processedToday}</b></div>
+  </section>
+  <section class="report-budget"><div><span>Текущий бюджет</span><small>Доступно для новых выкупов</small></div><b>${fmt(state.cash)}</b></section>
+  <div class="report-tip"><span>✦</span><div><b>Каждый день — новый результат</b><p>Используй прибыль, чтобы развивать навыки и улучшать оснащение.</p></div></div>
+  <button class="btn report-next" onclick="nextWorkday()">Начать следующий день <span>→</span></button>`;
+}
+function nextWorkday(){
+ state.day++;state.hour=10;state.minute=0;state.tab='apps';
+ seedDay(true);save();render();
 }
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{feedback('tap');state.tab=b.dataset.tab;render()}));
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('nav button'))feedback('tap')});
