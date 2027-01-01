@@ -193,7 +193,7 @@ function sliderProgress(car,offer){let min=Math.round(car.market*.55/1000)*1000,
 function tone(t,reverse=false){if(reverse)t=1-t;t=Math.max(0,Math.min(1,t));let a,b,u;if(t<=.5){a=[22,163,74];b=[234,179,8];u=t*2}else{a=[234,179,8];b=[220,38,38];u=(t-.5)*2}return '#'+a.map((v,i)=>Math.round(v+(b[i]-v)*u).toString(16).padStart(2,'0')).join('')}
 function currentOffer(id){let c=catalog[id];return state.offers[id]??Math.round(c.market*.82/1000)*1000}
 function dailyLimit(){return state.day>=3?5:3}
-if(!Array.isArray(state.active))state.active=[];if(!Array.isArray(state.dailySeen))state.dailySeen=[];if(!state.active.length&&!state.shiftEnded)seedDay(false);
+if(!Array.isArray(state.active))state.active=[];state.active=state.active.filter(id=>Number.isInteger(id)&&id>=0&&id<catalog.length);if(!Array.isArray(state.dailySeen))state.dailySeen=[];state.dailySeen=state.dailySeen.filter(id=>Number.isInteger(id)&&id>=0&&id<catalog.length);if(!Array.isArray(state.deals))state.deals=[];if(!Array.isArray(state.logs))state.logs=[];if(!state.offers||typeof state.offers!=='object')state.offers={};if(!state.gallery||typeof state.gallery!=='object')state.gallery={};if(!state.inspections||typeof state.inspections!=='object')state.inspections={};if(!Number.isFinite(state.next)||state.next<0)state.next=0;if(!state.active.length&&!state.shiftEnded)seedDay(false);
 function header(){return `<div class="topline"><span>${T('day')} ${state.day} · ${String(state.hour).padStart(2,'0')}:${String(state.minute).padStart(2,'0')}</span><span class="money">${T('budget')}: ${fmt(state.cash)}</span></div>`}
 function startShift(){
   state.gameStarted=true;
@@ -332,11 +332,14 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('nav button'))feedback('tap')});
 document.addEventListener('pointerdown',()=>{if(state.gameStarted&&state.settings.music)startMusic()},{once:true});
 
+function showSplash(){const splash=document.getElementById('splash');if(!splash)return;splash.style.animation='none';splash.style.visibility='visible';splash.style.opacity='1';void splash.offsetWidth;splash.style.animation='fade 2s forwards';const logo=splash.querySelector('b');if(logo){logo.style.animation='none';void logo.offsetWidth;logo.style.animation='logo 2s ease';}}
 applyTheme();
-requestAnimationFrame(()=>{applyTheme();render();});
-// iOS PWA: повторная отрисовка после первого показа и восстановления приложения.
-window.addEventListener('pageshow',()=>{requestAnimationFrame(()=>{applyTheme();render();});});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestAnimationFrame(()=>{applyTheme();render();});});
+// First render is synchronous so the requests are present on the very first frame.
+try{render();}catch(err){console.error('ROLF initial render failed',err);state.active=[];state.dailySeen=[];state.shiftEnded=false;seedDay(false);try{render();}catch(retryError){console.error('ROLF recovery render failed',retryError);app.innerHTML='<section class="card empty"><h2>Не удалось загрузить заявки</h2><p>Перезапусти приложение.</p></section>';}}
+// Replay the brand intro on every real app launch and restore the screen after iOS page resume.
+showSplash();
+window.addEventListener('pageshow',()=>{showSplash();try{applyTheme();render();}catch(err){console.error('ROLF pageshow render failed',err);}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{applyTheme();render();}catch(err){console.error('ROLF visibility render failed',err);}}});
 if(!state.gameStarted){
   document.getElementById('start-screen').style.display='flex';
 }
