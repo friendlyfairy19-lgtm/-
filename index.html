@@ -9,6 +9,7 @@
 :root{--red:#d71920;--ink:#171717;--muted:#777;--line:#e9e9e9;--green:#168447;--yellow:#b77900}
 *{box-sizing:border-box}body{margin:0;background:#f6f6f6;color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 header{height:56px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;position:sticky;top:0;z-index:5}
+.refresh-app{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:1px solid var(--line);border-radius:11px;background:#f7f7f7;color:#555;font-size:23px;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer}.refresh-app:disabled{opacity:.55}
 .logo{font-size:25px;font-weight:900;letter-spacing:1px;color:var(--red)}
 main{max-width:620px;margin:auto;padding:14px 12px 105px}
 .topline{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:13px;color:#666}
@@ -96,7 +97,7 @@ body[data-theme="dark"] select,body[data-theme="dark"] option{background:#242424
   <div style="color:#777;margin-bottom:24px">Рабочая смена с 10:00 до 19:00</div>
   <button class="btn" onclick="startShift()">Начать смену</button>
 </div>
-<header><div class="logo">РОЛЬФ</div></header>
+<header><div class="logo">РОЛЬФ</div><button id="refresh-app" class="refresh-app" type="button" aria-label="Обновить приложение" title="Обновить приложение" onclick="refreshApp()">↻</button></header>
 <main id="app"></main>
 <nav id="nav" aria-label="Основная навигация">
 <button data-tab="apps" class="active"><i>Заявки</i></button>
@@ -222,6 +223,22 @@ function currentOffer(id){let c=catalog[id];return state.offers[id]??Math.round(
 function dailyLimit(){return state.day>=3?5:3}
 if(!Array.isArray(state.active))state.active=[];state.active=state.active.filter(id=>Number.isInteger(id)&&id>=0&&id<catalog.length);if(!Array.isArray(state.dailySeen))state.dailySeen=[];state.dailySeen=state.dailySeen.filter(id=>Number.isInteger(id)&&id>=0&&id<catalog.length);if(!Array.isArray(state.deals))state.deals=[];if(!Array.isArray(state.logs))state.logs=[];if(!state.offers||typeof state.offers!=='object')state.offers={};if(!state.gallery||typeof state.gallery!=='object')state.gallery={};if(!state.inspections||typeof state.inspections!=='object')state.inspections={};if(!Number.isFinite(state.next)||state.next<0)state.next=0;if(!state.active.length&&!state.shiftEnded)seedDay(false);
 function header(){return `<div class="topline"><span>${T('day')} ${state.day} · ${String(state.hour).padStart(2,'0')}:${String(state.minute).padStart(2,'0')}</span><span class="money">${T('budget')}: ${fmt(state.cash)}</span></div>`}
+async function refreshApp(){
+ const button=document.getElementById('refresh-app');
+ if(button){button.disabled=true;button.textContent='…';}
+ save();
+ try{
+  if('serviceWorker' in navigator){
+   const registrations=await navigator.serviceWorker.getRegistrations();
+   await Promise.all(registrations.map(registration=>registration.unregister()));
+  }
+  if('caches' in window){
+   const keys=await caches.keys();
+   await Promise.all(keys.filter(key=>key.startsWith('rolf-v')).map(key=>caches.delete(key)));
+  }
+ }catch(err){console.warn('ROLF cache refresh:',err);}
+ window.location.reload();
+}
 function startShift(){
   state.gameStarted=true;
   state.tab='apps';
