@@ -337,4 +337,4 @@ if(!state.gameStarted){
   document.getElementById('start-screen').style.display='flex';
 }
 </script></body></html>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await reg.update();}catch(e){}});}</script>
