@@ -333,6 +333,9 @@ document.addEventListener('pointerdown',()=>{if(state.gameStarted&&state.setting
 
 applyTheme();
 render();
+// iOS PWA: повторная отрисовка после первого показа и восстановления приложения.
+window.addEventListener('pageshow',()=>{requestAnimationFrame(()=>{applyTheme();render();});});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestAnimationFrame(()=>{applyTheme();render();});});
 if(!state.gameStarted){
   document.getElementById('start-screen').style.display='flex';
 }
