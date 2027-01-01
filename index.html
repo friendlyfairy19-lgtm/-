@@ -243,21 +243,24 @@ function startShift(){
   state.gameStarted=true;
   state.tab='apps';
   if(!Array.isArray(state.active)||state.active.length===0){state.shiftEnded=false;seedDay(false);}
-  if(state.settings.music)startMusic();
   state.hour=10;
   state.minute=0;
   save();
-  const start=document.getElementById('start-screen');
-  if(start){start.style.display='none';start.style.visibility='hidden';}
-  // Force iOS Safari to commit the overlay dismissal before painting the requests.
+  // Render requests before dismissing the overlay to avoid a blank first paint on iOS.
   app.style.display='block';
   app.style.visibility='visible';
-  void app.offsetHeight;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    try{render();void app.offsetHeight;}
-    catch(err){console.error('ROLF start render failed',err);app.innerHTML='<section class="card empty"><h2>Не удалось загрузить заявки</h2><p>Переключись на другую вкладку и вернись в «Заявки».</p></section>';}
-  }));
-}
+  try{
+   render();
+   void app.offsetHeight;
+  }catch(err){
+   console.error('ROLF start render failed',err);
+   app.innerHTML='<section class="card empty"><h2>Не удалось загрузить заявки</h2><p>Ошибка отображения. Попробуй обновить приложение.</p></section>';
+  }
+  const startScreen=document.getElementById('start-screen');
+  if(startScreen){startScreen.style.display='none';startScreen.style.visibility='hidden';}
+  void document.body.offsetHeight;
+  if(state.settings.music)startMusic();
+ }
 function resetGame(){
   if(!confirm('Начать игру сначала? Весь текущий прогресс будет потерян.'))return;
   localStorage.removeItem('rolf-save-v6');
