@@ -55,6 +55,28 @@ nav i{font-style:normal}
 #splash{position:fixed;inset:0;background:white;z-index:20;display:flex;align-items:center;justify-content:center;animation:fade 2s forwards}
 #splash b{font-size:46px;color:var(--red);letter-spacing:2px;animation:logo 2s ease}
 @keyframes logo{0%{opacity:0;transform:scale(.9)}30%,75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.04)}}@keyframes fade{0%,85%{opacity:1}100%{opacity:0;visibility:hidden}}
+
+.diagnostic-overlay{position:fixed;inset:0;z-index:30;background:#0009;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.diagnostic-modal{width:min(100%,480px);max-height:min(88vh,760px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 20px 70px #0005}
+.diagnostic-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:15px}
+.diagnostic-head h2{margin:8px 0 4px;font-size:21px}
+.diagnostic-head p{margin:0;color:#888;font-size:12px}
+.diagnostic-close{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;background:#f0f0f0;font-size:23px;line-height:1}
+.diagnostic-summary{display:flex;align-items:center;gap:11px;padding:13px;border-radius:14px;background:#f7f7f7;margin-bottom:12px}
+.diagnostic-summary-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:11px;background:#fff0f0;color:var(--red);font-weight:900;font-size:18px}
+.diagnostic-summary b,.diagnostic-summary small{display:block}
+.diagnostic-summary b{font-size:13px}.diagnostic-summary small{font-size:10px;color:#888;margin-top:3px}
+.diagnostic-list{display:grid;gap:7px}
+.diagnostic-row{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.diagnostic-symbol{width:28px;height:28px;display:grid;place-items:center;flex:0 0 28px;border-radius:9px;font-weight:900}
+.diagnostic-symbol.ok{background:#eaf7ef;color:#168447}.diagnostic-symbol.issue{background:#fff0f0;color:#d71920}.diagnostic-symbol.pending{background:#f1f1f1;color:#888}
+.diagnostic-copy{flex:1;min-width:0}.diagnostic-copy b,.diagnostic-copy small{display:block}.diagnostic-copy b{font-size:12px}.diagnostic-copy small{font-size:10px;color:#888;margin-top:3px}
+.diagnostic-mark{font-size:8px;font-weight:850;letter-spacing:.3px;color:#888;text-align:right}
+.diagnostic-note{margin:12px 2px;color:#888;font-size:10px;line-height:1.45}
+.diagnostic-done{width:100%;margin-top:4px}
+body[data-theme="dark"] .diagnostic-modal,body[data-theme="dark"] .diagnostic-row{background:#151515}
+body[data-theme="dark"] .diagnostic-summary,body[data-theme="dark"] .diagnostic-close{background:#242424}
+
 @media(min-width:600px){main{padding-top:20px}.card{padding:16px}}
 
 body[data-theme="dark"]{background:#080808}
@@ -146,9 +168,14 @@ function buzz(kind='tap'){if(!state.settings.haptics||!navigator.vibrate)return;
 let musicContext=null,musicTimer=null,musicStep=0,musicMaster=null;
 function startMusic(){
  try{
-  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC||!state.settings.music||!state.gameStarted)return;
   if(!musicContext){musicContext=new AC();musicMaster=musicContext.createGain();musicMaster.gain.value=0.12;musicMaster.connect(musicContext.destination);}
-  if(musicContext.state==='suspended')musicContext.resume();
+  // iOS may suspend Web Audio while a native confirmation dialog is open.
+  // Resume the same context and continue the existing beat without restarting it.
+  if(musicContext.state==='suspended'){
+   musicContext.resume().then(()=>{if(state.settings.music&&state.gameStarted){musicMaster.gain.setTargetAtTime(0.12,musicContext.currentTime,0.08);if(!musicTimer)startMusic();}}).catch(()=>{});
+   return;
+  }
   musicMaster.gain.setTargetAtTime(0.12,musicContext.currentTime,0.08);
   if(musicTimer)return;
   // Energetic electronic groove: 128 BPM, punchy kick, clap, hats and a brighter bass riff.
@@ -256,7 +283,7 @@ if(o>state.cash){alert('Недостаточно бюджета для выку�
 if(roll<ch){complete(id,o);return}
 if(roll<ch+28){let counter=Math.round((o+c.market*.9)/2000)*1000;if(counter<=state.cash&&confirm('Клиент готов обсуждать цену. Его встречное предложение: '+fmt(counter)+'. Принять?'))complete(id,counter);else alert('Клиент не согласился. Заявка осталась активной.');}
 else {feedback('fail');alert('Клиент отказался. Заявка осталась активной. Попробуй изменить предложение.')}}
-function complete(id,o){let c=catalog[id],ins=state.inspections[id]||{},reserve=c.repair+(Object.values(ins).filter(x=>x===false).length*25000),profit=c.market-o-reserve;if(o>state.cash){alert('Недостаточно бюджета.');return}let previousCash=state.cash;state.cash=state.cash-o+c.market-reserve;sound(state.cash>previousCash?'moneyIn':state.cash<previousCash?'moneyOut':'tap');state.deals.unshift({name:c.name,offer:o,market:c.market,repair:reserve,profit,day:state.day});state.logs.unshift('Выкуплен '+c.name+' за '+fmt(o));resolveRequest(id);feedback('success');alert('Сделка оформлена! Расчётная прибыль: '+fmt(profit));render();if(state.settings.music)startMusic()}
+function complete(id,o){let c=catalog[id],ins=state.inspections[id]||{},reserve=c.repair+(Object.values(ins).filter(x=>x===false).length*25000),profit=c.market-o-reserve;if(o>state.cash){alert('Недостаточно бюджета.');return}let previousCash=state.cash;state.cash=state.cash-o+c.market-reserve;sound(state.cash>previousCash?'moneyIn':state.cash<previousCash?'moneyOut':'tap');state.deals.unshift({name:c.name,offer:o,market:c.market,repair:reserve,profit,day:state.day});state.logs.unshift('Выкуплен '+c.name+' за '+fmt(o));resolveRequest(id);feedback('success');alert('Сделка оформлена! Расчётная прибыль: '+fmt(profit));render()}
 function resolveRequest(id){
  let ix=state.active.indexOf(id);
  if(ix>=0)state.active.splice(ix,1);
@@ -271,30 +298,37 @@ function resolveRequest(id){
 }
 function refuse(id){if(confirm('Убрать эту заявку без выкупа?')){resolveRequest(id);render()}}
 function inspect(id){
-let c=catalog[id];
-if(!state.owned.gauge&&!state.owned.scanner){alert('Сначала купи толщиномер или диагностический сканер в магазине.');return}
-let labels=['Кузов и ЛКП','Следы ДТП','Двигатель','Коробка передач','Подвеска','Электроника'];
-let checked=state.inspections[id]||{};
-let result={...checked};
-let issues=[1,2,3,4,5,6].filter(()=>false);
-// Stable per-car results: no manual entry; each vehicle has its own diagnostic profile.
-let seed=(id+1)*37+c.year.length*11+c.mileage.length*7;
-for(let i=0;i<6;i++){
+ let c=catalog[id];
+ if(!state.owned.gauge&&!state.owned.scanner){alert('Сначала купи толщиномер или диагностический сканер в магазине.');return}
+ let labels=['Кузов и ЛКП','Следы ДТП','Двигатель','Коробка передач','Подвеска','Электроника'];
+ let result={...(state.inspections[id]||{})};
+ // Each vehicle keeps a stable diagnostic profile.
+ let seed=(id+1)*37+c.year.length*11+c.mileage.length*7;
+ for(let i=0;i<6;i++){
   let supported=(i<2?state.owned.gauge:state.owned.scanner);
   if(!supported)continue;
   let defect=((seed+i*17)%11)<(i===0?2:3);
   result['p'+i]=!defect;
+ }
+ state.inspections[id]=result;
+ let bad=labels.filter((_,i)=>result['p'+i]===false).length;
+ render();
+ showDiagnostic(c,labels,result,bad);
 }
-state.inspections[id]=result;
-let lines=labels.map((label,i)=>{
- let val=result['p'+i];
- let supported=(i<2?state.owned.gauge:state.owned.scanner);
- return (val===true?'✓ ':val===false?'✕ ':'— ')+label+': '+(val===true?'Исправно':val===false?'Обнаружены замечания':'Не проверено (нет оборудования)');
-});
-let bad=Object.values(result).filter(v=>v===false).length;
-render();
-alert('РЕЗУЛЬТАТЫ ОСМОТРА · '+c.name+'\\n\\n'+lines.join('\\n')+'\\n\\n'+(bad?'Замечания учтены в резерве на подготовку.':'По выполненным проверкам замечаний нет.'));
+function showDiagnostic(car,labels,result,bad){
+ const previous=document.getElementById('diagnostic-overlay');if(previous)previous.remove();
+ const rows=labels.map((label,i)=>{
+  const supported=(i<2?state.owned.gauge:state.owned.scanner),value=result['p'+i];
+  const status=!supported?'Не проверено':value===true?'Исправно':'Есть замечания';
+  const symbol=!supported?'—':value===true?'✓':'!';
+  return '<div class="diagnostic-row"><span class="diagnostic-symbol '+(!supported?'pending':value===false?'issue':'ok')+'">'+symbol+'</span><div class="diagnostic-copy"><b>'+label+'</b><small>'+status+'</small></div><span class="diagnostic-mark">'+(supported?(value===true?'OK':'ПРОВЕРКА'):'НЕТ ОБОРУД.')+'</span></div>';
+ }).join('');
+ const overlay=document.createElement('div');overlay.id='diagnostic-overlay';overlay.className='diagnostic-overlay';
+ overlay.innerHTML='<section class="diagnostic-modal" role="dialog" aria-modal="true" aria-label="Результаты диагностики"><div class="diagnostic-head"><div><div class="page-eyebrow">РОЛЬФ · TECH CHECK</div><h2>Результаты диагностики</h2><p>'+car.name+'</p></div><button class="diagnostic-close" aria-label="Закрыть" onclick="closeDiagnostic()">×</button></div><div class="diagnostic-summary"><span class="diagnostic-summary-icon">'+(bad?'!':'✓')+'</span><div><b>'+(bad?'Обнаружены замечания':'Проверка пройдена')+'</b><small>'+bad+' пунктов с замечаниями · '+(6-labels.filter((_,i)=>result['p'+i]!==undefined).length)+' без оборудования</small></div></div><div class="diagnostic-list">'+rows+'</div><div class="diagnostic-note">Все обнаруженные дефекты учитываются в резерве на подготовку автомобиля.</div><button class="btn diagnostic-done" onclick="closeDiagnostic()">Понятно</button></section>';
+ overlay.addEventListener('click',e=>{if(e.target===overlay)closeDiagnostic()});
+ document.body.appendChild(overlay);
 }
+function closeDiagnostic(){const overlay=document.getElementById('diagnostic-overlay');if(overlay)overlay.remove();}
 function shop(){let en=state.settings.language==='en',items=[['gauge',en?'Paint thickness gauge':'Толщиномер ЛКП',35000,'Помогает оценить состояние кузова и выявить перекрасы.','◉','КУЗОВ'],['scanner',en?'Diagnostic scanner':'Диагностический сканер',60000,'Проверяет электронные системы и помогает находить ошибки.','⌁','ЭЛЕКТРОНИКА']],owned=items.filter(x=>state.owned[x[0]]).length;return `<section class="page-hero"><div class="page-eyebrow">РОЛЬФ · EQUIPMENT</div><h2>${T('shopTitle')}</h2><p>Оснащай автосалон профессиональными инструментами и проводи более точную диагностику.</p><span class="page-chip">КУПЛЕНО · ${owned}/2</span><span class="page-chip">НА СЧЁТУ · ${fmt(state.cash)}</span></section><div class="section-heading"><b>Оснащение автосалона</b><span>TOOLS 01—02</span></div>${items.map(([id,n,p,d,ic,tag])=>`<article class="equipment-card"><div class="item-top"><div class="item-icon">${ic}</div><div class="item-copy"><div class="page-eyebrow" style="color:#aaa;font-size:9px">${tag}</div><b>${n}</b><p>${d}</p></div></div><div class="item-price"><strong>${fmt(p)}</strong>${state.owned[id]?'<span class="owned-label">✓ УСТАНОВЛЕНО</span>':`<button class="btn" style="flex:0 0 auto;padding:9px 16px" onclick="buy('${id}',${p})">Купить</button>`}</div></article>`).join('')}<div class="shop-rule"><span>✦</span><div><b>Вложение в качество</b><p>Оборудование открывает дополнительные проверки при осмотре. Учитывай найденные дефекты до предложения цены.</p></div></div>`;}
 
 function buy(id,p){if(state.cash<p){alert('Недостаточно средств.');return}if(confirm('Купить за '+fmt(p)+'?')){state.cash-=p;sound('moneyOut');state.owned[id]=true;save();render()}}
@@ -331,7 +365,7 @@ function nextWorkday(){
 }
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{feedback('tap');state.tab=b.dataset.tab;render()}));
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('nav button'))feedback('tap')});
-document.addEventListener('pointerdown',()=>{if(state.gameStarted&&state.settings.music)startMusic()},{once:true});
+document.addEventListener('pointerdown',()=>{unlockSound();if(state.gameStarted&&state.settings.music)startMusic();});
 
 function showSplash(){const splash=document.getElementById('splash');if(!splash)return;splash.style.animation='none';splash.style.visibility='visible';splash.style.opacity='1';void splash.offsetWidth;splash.style.animation='fade 2s forwards';const logo=splash.querySelector('b');if(logo){logo.style.animation='none';void logo.offsetWidth;logo.style.animation='logo 2s ease';}}
 applyTheme();
