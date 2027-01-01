@@ -173,7 +173,7 @@ function startMusic(){
   if(!musicContext){musicContext=new AC();musicMaster=musicContext.createGain();musicMaster.gain.value=0.12;musicMaster.connect(musicContext.destination);}
   // iOS may suspend Web Audio while a native confirmation dialog is open.
   // Resume the same context and continue the existing beat without restarting it.
-  if(musicContext.state==='suspended'){
+  if(musicContext.state!=='running'){
    musicContext.resume().then(()=>{if(state.settings.music&&state.gameStarted){musicMaster.gain.setTargetAtTime(0.12,musicContext.currentTime,0.08);if(!musicTimer)startMusic();}}).catch(()=>{});
    return;
   }
@@ -246,21 +246,24 @@ function startShift(){
   state.hour=10;
   state.minute=0;
   save();
-  // Render requests before dismissing the overlay to avoid a blank first paint on iOS.
-  app.style.display='block';
-  app.style.visibility='visible';
-  try{
-   render();
-   void app.offsetHeight;
-  }catch(err){
-   console.error('ROLF start render failed',err);
-   app.innerHTML='<section class="card empty"><h2>Не удалось загрузить заявки</h2><p>Ошибка отображения. Попробуй обновить приложение.</p></section>';
-  }
   const startScreen=document.getElementById('start-screen');
   if(startScreen){startScreen.style.display='none';startScreen.style.visibility='hidden';}
-  void document.body.offsetHeight;
+  app.style.display='block';
+  app.style.visibility='visible';
+  // iOS Safari can keep the first DOM paint behind the dismissed start overlay.
+  // Render only after the overlay is removed, then force a second frame.
+  requestAnimationFrame(()=>{
+   try{
+    render();
+    void app.offsetHeight;
+    requestAnimationFrame(()=>{try{render();void app.offsetHeight;}catch(err){console.error('ROLF requests repaint failed',err);}});
+   }catch(err){
+    console.error('ROLF start render failed',err);
+    app.innerHTML='<section class="card empty"><h2>Не удалось загрузить заявки</h2><p>Ошибка отображения. Попробуй обновить приложение.</p></section>';
+   }
+  });
   if(state.settings.music)startMusic();
- }
+}
 function resetGame(){
   if(!confirm('Начать игру сначала? Весь текущий прогресс будет потерян.'))return;
   localStorage.removeItem('rolf-save-v6');
