@@ -272,28 +272,24 @@ async function refreshApp(){
  window.location.reload();
 }
 function startShift(){
+  // Starting a new shift is the single point where today's requests are created.
   state.gameStarted=true;
   state.tab='apps';
-  if(!Array.isArray(state.active)||state.active.length===0){state.shiftEnded=false;seedDay(false);}
   state.hour=10;
   state.minute=0;
+  state.shiftEnded=false;
+  seedDay(false);
   save();
   const startScreen=document.getElementById('start-screen');
   if(startScreen){startScreen.style.display='none';startScreen.style.visibility='hidden';}
   app.style.display='block';
   app.style.visibility='visible';
-  // iOS Safari can keep the first DOM paint behind the dismissed start overlay.
-  // Render only after the overlay is removed, then force a second frame.
-  requestAnimationFrame(()=>{
-   try{
-    render();
-    void app.offsetHeight;
-    requestAnimationFrame(()=>{try{render();void app.offsetHeight;}catch(err){console.error('ROLF requests repaint failed',err);}});
-   }catch(err){
+  const nav=document.getElementById('nav');
+  if(nav)nav.style.visibility='visible';
+  try{render();}catch(err){
     console.error('ROLF start render failed',err);
     app.innerHTML='<section class="card empty"><h2>Не удалось загрузить заявки</h2><p>Ошибка отображения. Попробуй обновить приложение.</p></section>';
-   }
-  });
+  }
   if(state.settings.music)startMusic();
 }
 function resetGame(){
@@ -305,19 +301,19 @@ function resetGame(){
    owned:{gauge:false,scanner:false},skills:{neg:0,val:0,tech:0},
    deals:[],logs:[],shiftEnded:false,gameStarted:false,settings
   };
-  seedDay(false);
-  state.gameStarted=false;
-  state.tab='apps';
   save();
-  render();
   const startScreen=document.getElementById('start-screen');
   if(startScreen){
    startScreen.style.display='flex';
    startScreen.style.visibility='visible';
    startScreen.style.opacity='1';
   }
+  app.innerHTML='';
   app.style.display='block';
   app.style.visibility='visible';
+  const nav=document.getElementById('nav');
+  if(nav)nav.style.visibility='hidden';
+  applyTheme();
 }
 function render(){
  applyTheme();
@@ -349,9 +345,10 @@ document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',
  save()
 }
 function apps(){
+ if(!state.gameStarted)return '';
  if(state.shiftEnded)return `<div class="card empty"><h2>${T('shiftDone')}</h2><p>${T('nextDay')}</p><button class="btn" onclick="report()">Отчёт за день</button></div>`;
  let lim=dailyLimit();
- if(!state.active.length){state.shiftEnded=false;seedDay(false);save();}
+ if(!state.active.length)return '<div class="card empty"><h2>Заявок пока нет</h2><p>Начни новую смену, чтобы получить заявки.</p></div>';
  return `<div class="daylimit">${T('daily')}: ${state.processedToday}/${lim} · ${T('limit')}: ${lim}</div>`+state.active.map(id=>{
   let c=catalog[id],p=state.gallery[id]||0,o=currentOffer(id),ch=chance(c,o),ins=state.inspections[id]||{},hasPhotos=Array.isArray(c.photos)&&c.photos.length;
   return `<section class="card" id="car-${id}">
