@@ -444,7 +444,40 @@ function nextWorkday(){
  state.day++;state.hour=10;state.minute=0;state.tab='apps';
  seedDay(true);save();render();
 }
-document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{feedback('tap');state.tab=b.dataset.tab;render()}));
+// Rebuild the Requests tab as a fresh control and give it an isolated render path.
+function rebuildRequestsTab(){
+ const nav=document.getElementById('nav');
+ if(!nav)return;
+ const oldButton=nav.querySelector('button[data-tab="apps"]');
+ if(oldButton)oldButton.remove();
+ const button=document.createElement('button');
+ button.type='button';
+ button.dataset.tab='apps';
+ button.innerHTML='<i>Заявки</i>';
+ button.addEventListener('click',()=>{
+  feedback('tap');
+  state.tab='apps';
+  if(state.gameStarted&&!state.shiftEnded&&(!Array.isArray(state.active)||state.active.length===0)){
+   state.active=[];state.dailySeen=Array.isArray(state.dailySeen)?state.dailySeen:[];
+   fillRequests(dailyLimit());
+  }
+  try{
+   applyTheme();
+   app.innerHTML=header()+apps();
+   applyTheme();
+   document.querySelectorAll('#nav button').forEach(item=>item.classList.toggle('active',item===button));
+   save();
+  }catch(err){
+   console.error('ROLF requests tab render failed',err);
+   app.innerHTML='<section class="card empty"><h2>Не удалось загрузить заявки</h2><p>Ошибка экрана заявок. Попробуй обновить приложение.</p></section>';
+  }
+ });
+ nav.insertBefore(button,nav.firstChild);
+ nav.querySelectorAll('button:not([data-tab="apps"])').forEach(item=>item.addEventListener('click',()=>{
+  feedback('tap');state.tab=item.dataset.tab;render();
+ }));
+}
+rebuildRequestsTab();
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('nav button'))feedback('tap')});
 document.addEventListener('pointerdown',()=>{unlockSound();if(state.gameStarted&&state.settings.music)startMusic();},{capture:true});
 document.addEventListener('touchstart',unlockSound,{passive:true,capture:true});
