@@ -56,6 +56,21 @@ nav i{font-style:normal}
 #splash b{font-size:46px;color:var(--red);letter-spacing:2px;animation:logo 2s ease}
 @keyframes logo{0%{opacity:0;transform:scale(.9)}30%,75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.04)}}@keyframes fade{0%,85%{opacity:1}100%{opacity:0;visibility:hidden}}
 @media(min-width:600px){main{padding-top:20px}.card{padding:16px}}
+
+body[data-theme="dark"]{--ink:#f2f2f2;--muted:#aaa;--line:#303030;background:#080808;color:#f2f2f2;color-scheme:dark}
+body[data-theme="dark"] header,body[data-theme="dark"] nav,body[data-theme="dark"] .card,body[data-theme="dark"] .settings-card,body[data-theme="dark"] .equipment-card,body[data-theme="dark"] .skill-card,body[data-theme="dark"] .menu-tile,body[data-theme="dark"] .report-stat,body[data-theme="dark"] .report-budget,body[data-theme="dark"] .deal-kpi,body[data-theme="dark"] .empty-panel{background:#151515;color:#f2f2f2;border-color:#303030}
+body[data-theme="dark"] .topline,body[data-theme="dark"] .money,body[data-theme="dark"] nav button.active{color:#f2f2f2}
+body[data-theme="dark"] .spec,body[data-theme="dark"] .metric,body[data-theme="dark"] .btn.secondary,body[data-theme="dark"] .pill,body[data-theme="dark"] .smallbtn{background:#242424;color:#eee;border-color:#383838}
+body[data-theme="dark"] .setting,body[data-theme="dark"] .item-price,body[data-theme="dark"] .skill-bottom,body[data-theme="dark"] .deal-row,body[data-theme="dark"] .row{border-color:#303030}
+body[data-theme="dark"] .menu-tile-copy small,body[data-theme="dark"] .note,body[data-theme="dark"] .metric small,body[data-theme="dark"] .spec span:first-child,body[data-theme="dark"] .report-stat small,body[data-theme="dark"] .report-budget small{color:#aaa}
+body[data-theme="dark"] .owned-label{background:#173524;color:#8ce0aa}
+body[data-theme="dark"] .shop-rule,body[data-theme="dark"] .report-tip{background:#2a1718}
+body[data-theme="dark"] .empty-panel{border-color:#444}
+body[data-theme="dark"] #start-screen{background:#080808!important;color:#f2f2f2}
+body[data-theme="dark"] #splash{background:#080808}
+body[data-theme="dark"] .gallery.placeholder{background:linear-gradient(135deg,#222,#171717);color:#aaa}
+body[data-theme="dark"] select,body[data-theme="dark"] option{background:#242424;color:#f2f2f2;border-color:#444!important}
+body[data-theme="dark"] .btn.secondary{color:#eee}
 </style></head><body>
 <div id="splash"><b>РОЛЬФ</b></div>
 <div id="start-screen" style="display:none;position:fixed;inset:0;background:#fff;z-index:15;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px">
@@ -79,13 +94,13 @@ let state={
  cash:4000000,day:1,hour:10,minute:0,tab:'apps',next:0,
  active:[],dailySeen:[],processedToday:0,gallery:{},offers:{},inspections:{},
  owned:{gauge:false,scanner:false},skills:{neg:0,val:0,tech:0},
- deals:[],logs:[],shiftEnded:false,gameStarted:false,settings:{sound:true,music:true,haptics:true,language:'ru'}
+ deals:[],logs:[],shiftEnded:false,gameStarted:false,settings:{sound:true,music:true,haptics:true,language:'ru',theme:'light'}
 };
 try{
  const saved=JSON.parse(localStorage.getItem('rolf-save-v6'));
  if(saved && typeof saved==='object'){
   state={...state,...saved,
-   settings:{sound:true,music:true,haptics:true,language:'ru',...(saved.settings||{})},
+   settings:{sound:true,music:true,haptics:true,language:'ru',theme:'light',...(saved.settings||{})},
    owned:{gauge:false,scanner:false,...(saved.owned||{})},
    skills:{neg:0,val:0,tech:0,...(saved.skills||{})}
   };
@@ -200,11 +215,14 @@ function resetGame(){
   location.reload();
 }
 function render(){
- function menu(){let en=state.settings.language==='en',n=state.deals.length,p=state.deals.reduce((a,d)=>a+d.profit,0);return `<section class="page-hero"><div class="page-eyebrow">РОЛЬФ · CONTROL CENTER</div><h2>${en?'Your dealership':'Твой автосалон'}</h2><p>${en?'Your workspace for managing the dealership.':'Всё для управления автосалоном — в одном месте.'}</p><span class="page-chip">ДЕНЬ ${state.day}</span><span class="page-chip">БЮДЖЕТ · ${fmt(state.cash)}</span></section><div class="section-heading"><b>Управление</b><span>WORKSPACE</span></div><button class="menu-tile" onclick="state.tab='shop';render()"><span class="item-icon">⚙</span><span class="menu-tile-copy"><b>Магазин оборудования</b><small>Профессиональные инструменты для осмотра</small></span><span class="menu-arrow">›</span></button><button class="menu-tile" onclick="state.tab='skills';render()"><span class="item-icon">✦</span><span class="menu-tile-copy"><b>Развитие навыков</b><small>Прокачивай переговоры и экспертизу</small></span><span class="menu-arrow">›</span></button><button class="menu-tile" onclick="state.tab='deals';render()"><span class="item-icon">↗</span><span class="menu-tile-copy"><b>История сделок</b><small>Все выкупы и финансовые результаты</small></span><span class="menu-arrow">›</span></button><button class="menu-tile" onclick="state.tab='settings';render()"><span class="item-icon">☷</span><span class="menu-tile-copy"><b>Настройки игры</b><small>Звук, вибрация и язык</small></span><span class="menu-arrow">›</span></button><div class="section-heading"><b>Твои результаты</b><span>SUMMARY</span></div><div class="deal-summary"><div class="deal-kpi"><small>Всего сделок</small><b>${n}</b></div><div class="deal-kpi"><small>Общий результат</small><b class="${p>=0?'good':'bad'}">${fmt(p)}</b></div></div>`;}
+ function menu(){let en=state.settings.language==='en',n=state.deals.length,p=state.deals.reduce((a,d)=>a+d.profit,0);return `<section class="page-hero"><div class="page-eyebrow">РОЛЬФ · CONTROL CENTER</div><h2>${en?'Your dealership':'Твой автосалон'}</h2><p>${en?'Your workspace for managing the dealership.':'Всё для управления автосалоном — в одном месте.'}</p><span class="page-chip">ДЕНЬ ${state.day}</span><span class="page-chip">БЮДЖЕТ · ${fmt(state.cash)}</span></section><div class="section-heading"><b>Управление</b><span>WORKSPACE</span></div><button class="menu-tile" onclick="state.tab='shop';render()"><span class="item-icon">⚙</span><span class="menu-tile-copy"><b>Магазин оборудования</b><small>Профессиональные инструменты для осмотра</small></span><span class="menu-arrow">›</span></button><button class="menu-tile" onclick="state.tab='skills';render()"><span class="item-icon">✦</span><span class="menu-tile-copy"><b>Развитие навыков</b><small>Прокачивай переговоры и экспертизу</small></span><span class="menu-arrow">›</span></button><button class="menu-tile" onclick="state.tab='deals';render()"><span class="item-icon">↗</span><span class="menu-tile-copy"><b>История сделок</b><small>Все выкупы и финансовые результаты</small></span><span class="menu-arrow">›</span></button><button class="menu-tile" onclick="state.tab='theme';render()"><span class="item-icon">◐</span><span class="menu-tile-copy"><b>Тема</b><small>Светлое или тёмное оформление</small></span><span class="menu-arrow">›</span></button><button class="menu-tile" onclick="state.tab='settings';render()"><span class="item-icon">☷</span><span class="menu-tile-copy"><b>Настройки игры</b><small>Звук, вибрация и язык</small></span><span class="menu-arrow">›</span></button><div class="section-heading"><b>Твои результаты</b><span>SUMMARY</span></div><div class="deal-summary"><div class="deal-kpi"><small>Всего сделок</small><b>${n}</b></div><div class="deal-kpi"><small>Общий результат</small><b class="${p>=0?'good':'bad'}">${fmt(p)}</b></div></div>`;}
+function themePage(){let dark=state.settings.theme==='dark';return `<section class="page-hero"><div class="page-eyebrow">РОЛЬФ · APPEARANCE</div><h2>Тема</h2><p>Выбери оформление интерфейса. Настройка сохраняется автоматически.</p></section><section class="settings-card"><div class="setting"><div><b>Светлая тема</b><div class="note">Белый фон и тёмный текст</div></div><input type="radio" name="theme" value="light" ${!dark?'checked':''} onchange="setTheme('light')"></div><div class="setting"><div><b>Тёмная тема</b><div class="note">Чёрный фон и светлый текст</div></div><input type="radio" name="theme" value="dark" ${dark?'checked':''} onchange="setTheme('dark')"></div></section><button class="btn secondary" style="width:100%" onclick="state.tab='menu';render()">← ${T('back')}</button>`;}
+function setTheme(theme){state.settings.theme=theme;applyTheme();save();render();}
+function applyTheme(){document.body.dataset.theme=state.settings.theme==='dark'?'dark':'light';}
 function settings(){return `<section class="page-hero"><div class="page-eyebrow">РОЛЬФ · PERSONALIZE</div><h2>${T('settingsTitle')}</h2><p>Настрой игровой процесс под себя. Изменения сохраняются автоматически.</p><span class="page-chip">⚙ ПАРАМЕТРЫ ИГРЫ</span></section><section class="settings-card"><div class="setting"><div><b>${T('sounds')}</b><div class="note">${T('soundDesc')}</div></div><input type="checkbox" ${state.settings.sound?'checked':''} onchange="state.settings.sound=this.checked;save();render()"></div><div class="setting"><div><b>Фоновая музыка</b><div class="note">Энергичный автомобильный саундтрек · тихая громкость</div></div><input type="checkbox" ${state.settings.music?'checked':''} onchange="state.settings.music=this.checked;save();if(this.checked)startMusic();else stopMusic();render()"></div><div class="setting"><div><b>${T('vibration')}</b><div class="note">${T('vibrationDesc')}</div></div><input type="checkbox" ${state.settings.haptics?'checked':''} onchange="state.settings.haptics=this.checked;save();render()"></div><div class="setting"><div><b>${T('language')}</b><div class="note">${T('russian')} / ${T('english')}</div></div><select onchange="state.settings.language=this.value;save();render()" style="padding:8px;border:1px solid #ddd;border-radius:8px"><option value="ru" ${state.settings.language==='ru'?'selected':''}>Русский</option><option value="en" ${state.settings.language==='en'?'selected':''}>English</option></select></div></section><button class="btn secondary" style="width:100%;margin:0 0 14px" onclick="sound('moneyIn')">▶ Проверить звук</button><section class="card"><div class="page-eyebrow" style="color:var(--red)">GAME DATA</div><h3 style="margin-top:8px">Игровой процесс</h3><p class="note">Можно начать карьеру автодилера заново. Текущий прогресс будет сброшен.</p><button class="btn secondary" style="width:100%;margin-top:10px" onclick="resetGame()">Начать игру сначала</button></section><button class="btn secondary" style="width:100%" onclick="state.tab='menu';render()">← ${T('back')}</button>`;}
 
 document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===state.tab);let i=b.querySelector('i');if(i)i.textContent=T(({apps:'navApps',shop:'navShop',skills:'navSkills',deals:'navDeals',menu:'navMenu'})[b.dataset.tab])});
- app.innerHTML=header()+(state.tab==='apps'?apps():state.tab==='shop'?shop():state.tab==='skills'?skills():state.tab==='deals'?deals():state.tab==='report'?dayReport():state.tab==='settings'?settings():menu());
+ app.innerHTML=header()+(state.tab==='apps'?apps():state.tab==='shop'?shop():state.tab==='skills'?skills():state.tab==='deals'?deals():state.tab==='report'?dayReport():state.tab==='settings'?settings():state.tab==='theme'?themePage():menu());
  save()
 }
 function apps(){
@@ -318,6 +336,7 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('nav button'))feedback('tap')});
 document.addEventListener('pointerdown',()=>{if(state.gameStarted&&state.settings.music)startMusic()},{once:true});
 
+applyTheme();
 render();
 if(!state.gameStarted){
   document.getElementById('start-screen').style.display='flex';
