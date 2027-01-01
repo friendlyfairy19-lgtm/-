@@ -141,23 +141,35 @@ function startMusic(){
   if(musicContext.state==='suspended')musicContext.resume();
   musicMaster.gain.setTargetAtTime(0.12,musicContext.currentTime,0.08);
   if(musicTimer)return;
-  const notes=[55,55,65.41,73.42,55,55,82.41,73.42];
+  // Energetic electronic groove: 128 BPM, punchy kick, clap, hats and a brighter bass riff.
+  const riff=[55,55,82.41,73.42,55,65.41,98,82.41];
   const beat=()=>{
    if(!musicContext||musicContext.state!=='running')return;
-   const t=musicContext.currentTime,root=notes[musicStep%notes.length];
-   const bass=musicContext.createOscillator(),bg=musicContext.createGain();
-   bass.type='sawtooth';bass.frequency.setValueAtTime(root,t);
-   bg.gain.setValueAtTime(0.0001,t);bg.gain.exponentialRampToValueAtTime(0.10,t+0.025);bg.gain.exponentialRampToValueAtTime(0.0001,t+0.42);
-   bass.connect(bg);bg.connect(musicMaster);bass.start(t);bass.stop(t+0.44);
-   if(musicStep%2===0){
+   const t=musicContext.currentTime,step=musicStep%8,root=riff[step];
+   const bass=musicContext.createOscillator(),bg=musicContext.createGain(),bf=musicContext.createBiquadFilter();
+   bass.type='sawtooth';bass.frequency.setValueAtTime(root,t);bf.type='lowpass';bf.frequency.setValueAtTime(240,t);bf.frequency.exponentialRampToValueAtTime(760,t+0.12);
+   bg.gain.setValueAtTime(0.0001,t);bg.gain.exponentialRampToValueAtTime(0.075,t+0.018);bg.gain.exponentialRampToValueAtTime(0.0001,t+0.205);
+   bass.connect(bf);bf.connect(bg);bg.connect(musicMaster);bass.start(t);bass.stop(t+0.22);
+   if(step%2===0){
     const kick=musicContext.createOscillator(),kg=musicContext.createGain();
-    kick.type='sine';kick.frequency.setValueAtTime(95,t);kick.frequency.exponentialRampToValueAtTime(42,t+0.16);
-    kg.gain.setValueAtTime(0.0001,t);kg.gain.exponentialRampToValueAtTime(0.20,t+0.008);kg.gain.exponentialRampToValueAtTime(0.0001,t+0.19);
-    kick.connect(kg);kg.connect(musicMaster);kick.start(t);kick.stop(t+0.2);
+    kick.type='sine';kick.frequency.setValueAtTime(135,t);kick.frequency.exponentialRampToValueAtTime(42,t+0.13);
+    kg.gain.setValueAtTime(0.0001,t);kg.gain.exponentialRampToValueAtTime(0.19,t+0.006);kg.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
+    kick.connect(kg);kg.connect(musicMaster);kick.start(t);kick.stop(t+0.17);
    }
+   if(step===2||step===6){
+    const clap=musicContext.createBufferSource(),noise=musicContext.createBuffer(1,Math.floor(musicContext.sampleRate*.11),musicContext.sampleRate),data=noise.getChannelData(0);
+    for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length);
+    clap.buffer=noise;const cg=musicContext.createGain(),cf=musicContext.createBiquadFilter();cf.type='highpass';cf.frequency.value=1300;
+    cg.gain.setValueAtTime(0.0001,t);cg.gain.exponentialRampToValueAtTime(0.075,t+0.004);cg.gain.exponentialRampToValueAtTime(0.0001,t+0.105);
+    clap.connect(cf);cf.connect(cg);cg.connect(musicMaster);clap.start(t);
+   }
+   const hat=musicContext.createOscillator(),hg=musicContext.createGain(),hf=musicContext.createBiquadFilter();
+   hat.type='square';hat.frequency.value=7600;hf.type='highpass';hf.frequency.value=6500;
+   hg.gain.setValueAtTime(0.0001,t);hg.gain.exponentialRampToValueAtTime(step%2===0?0.018:0.009,t+0.002);hg.gain.exponentialRampToValueAtTime(0.0001,t+0.045);
+   hat.connect(hf);hf.connect(hg);hg.connect(musicMaster);hat.start(t);hat.stop(t+0.05);
    musicStep++;
   };
-  beat();musicTimer=setInterval(beat,600);
+  beat();musicTimer=setInterval(beat,234.375);
  }catch(e){}
 }
 function stopMusic(){
