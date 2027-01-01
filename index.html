@@ -480,7 +480,10 @@ function rebuildRequestsTab(){
    save();
   }catch(err){
    console.error('ROLF requests tab render failed',err);
-   app.innerHTML='<section class="card empty"><h2>Не удалось загрузить заявки</h2><p>Ошибка экрана заявок. Попробуй обновить приложение.</p></section>';
+   const detail=String(err&&err.message?err.message:err);
+   app.innerHTML='<section class="card empty"><h2>Не удалось загрузить заявки</h2><p>Возникла ошибка при построении карточек автомобилей.</p><p class="note" id="request-error-detail"></p><button class="btn" type="button" onclick="restoreRequests()">Восстановить заявки</button><button class="btn secondary" type="button" style="width:100%;margin-top:9px" onclick="refreshApp()">Обновить приложение</button></section>';
+   const detailNode=document.getElementById('request-error-detail');
+   if(detailNode)detailNode.textContent='Техническая причина: '+detail;
   }
  });
  nav.insertBefore(button,nav.firstChild);
