@@ -330,10 +330,21 @@ document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',
  applyTheme();
  save()
 }
+function restoreRequests(){
+ state.gameStarted=true;
+ state.shiftEnded=false;
+ state.active=[];
+ state.dailySeen=[];
+ state.processedToday=0;
+ seedDay(false);
+ state.tab='apps';
+ save();
+ render();
+}
 function apps(){
- if(state.shiftEnded)return `<div class="card empty"><h2>${T('shiftDone')}</h2><p>${T('nextDay')}</p><button class="btn" onclick="report()">Отчёт за день</button></div>`;
+ if(state.shiftEnded)return `<div class="card empty"><h2>${T('shiftDone')}</h2><p>${T('nextDay')}</p><button class="btn" onclick="report()">Отчёт за день</button><button class="btn secondary" style="width:100%;margin-top:9px" onclick="restoreRequests()">Восстановить заявки</button></div>`;
  let lim=dailyLimit();
- if(!state.active.length)return `<div class="card empty"><h2>${T('shiftDone')}</h2><p>${T('nextDay')}</p><div class="note">${T('daily')}: ${state.processedToday}/${lim}</div><button class="btn" onclick="advance()">Завершить рабочий день</button></div>`;
+ if(!state.active.length)return `<div class="card empty"><h2>Заявки не загрузились</h2><p>Список автомобилей пуст. Нажми, чтобы восстановить заявки.</p><div class="note">${T('daily')}: ${state.processedToday}/${lim}</div><button class="btn" onclick="restoreRequests()">Восстановить заявки</button></div>`;
  return `<div class="daylimit">${T('daily')}: ${state.processedToday}/${lim} · ${T('limit')}: ${lim}</div>`+state.active.map(id=>{
   let c=catalog[id],p=state.gallery[id]||0,o=currentOffer(id),ch=chance(c,o),ins=state.inspections[id]||{},hasPhotos=Array.isArray(c.photos)&&c.photos.length;
   return `<section class="card" id="car-${id}">
