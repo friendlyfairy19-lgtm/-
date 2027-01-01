@@ -298,8 +298,26 @@ function startShift(){
 }
 function resetGame(){
   if(!confirm('Начать игру сначала? Весь текущий прогресс будет потерян.'))return;
-  localStorage.removeItem('rolf-save-v6');
-  location.reload();
+  const settings={...state.settings};
+  state={
+   cash:4000000,day:1,hour:10,minute:0,tab:'apps',next:0,
+   active:[],dailySeen:[],processedToday:0,gallery:{},offers:{},inspections:{},
+   owned:{gauge:false,scanner:false},skills:{neg:0,val:0,tech:0},
+   deals:[],logs:[],shiftEnded:false,gameStarted:false,settings
+  };
+  seedDay(false);
+  state.gameStarted=false;
+  state.tab='apps';
+  save();
+  render();
+  const startScreen=document.getElementById('start-screen');
+  if(startScreen){
+   startScreen.style.display='flex';
+   startScreen.style.visibility='visible';
+   startScreen.style.opacity='1';
+  }
+  app.style.display='block';
+  app.style.visibility='visible';
 }
 function render(){
  applyTheme();
