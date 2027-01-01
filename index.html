@@ -34,8 +34,12 @@ h2{font-size:18px;margin:0 0 8px}h3{font-size:15px;margin:0 0 10px}
 input[type=range]{display:block;width:100%;height:34px;accent-color:var(--red);margin:8px 0;touch-action:pan-y;cursor:pointer}
 .actions{display:flex;gap:8px}.btn{border:0;border-radius:11px;padding:12px 14px;font-weight:750;font-size:14px;flex:1;background:var(--red);color:#fff}.btn.secondary{background:#f0f0f0;color:#333}.btn:disabled{opacity:.4}
 .note{font-size:12px;color:#777;line-height:1.4}.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--yellow)}
-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:7px 5px calc(7px + env(safe-area-inset-bottom));z-index:8}
-nav button{border:0;background:none;color:#777;font-size:11px;font-weight:650;padding:5px 0}nav button.active{color:var(--red)}nav i{font-style:normal}nav span{display:block;font-size:19px;margin-bottom:3px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;align-items:stretch;justify-content:space-around;padding:0 7px calc(5px + env(safe-area-inset-bottom));z-index:8}
+nav button{position:relative;display:flex;flex:1;align-items:center;justify-content:center;min-height:48px;border:0;background:none;color:#888;font-size:12px;font-weight:600;letter-spacing:.1px;padding:0 2px 3px}
+nav button.active{color:#171717}
+nav button::after{content:"";position:absolute;bottom:0;left:50%;width:0;height:2px;border-radius:2px;background:var(--red);transform:translateX(-50%);transition:width .18s ease}
+nav button.active::after{width:24px}
+nav i{font-style:normal}
 .row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f1f1f1;font-size:13px}
 .pill{font-size:11px;background:#f3f3f3;padding:4px 7px;border-radius:8px}
 .check{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f1f1;font-size:13px}
@@ -55,12 +59,12 @@ nav button{border:0;background:none;color:#777;font-size:11px;font-weight:650;pa
 </div>
 <header><div class="logo">РОЛЬФ</div></header>
 <main id="app"></main>
-<nav id="nav">
-<button data-tab="apps" class="active"><span>▣</span><i>Заявки</i></button>
-<button data-tab="shop"><span>▤</span><i>Магазин</i></button>
-<button data-tab="skills"><span>☆</span><i>Навыки</i></button>
-<button data-tab="deals"><span>▣</span><i>Сделки</i></button>
-<button data-tab="menu"><span>☰</span><i>Меню</i></button>
+<nav id="nav" aria-label="Основная навигация">
+<button data-tab="apps" class="active"><i>Заявки</i></button>
+<button data-tab="shop"><i>Магазин</i></button>
+<button data-tab="skills"><i>Навыки</i></button>
+<button data-tab="deals"><i>Сделки</i></button>
+<button data-tab="menu"><i>Меню</i></button>
 </nav>
 <script>
 const catalog = [{"name":"BMW 320i","year":"2014","engine":"2.0 бензин · АКПП","drive":"Задний","mileage":"168 000","buy":1120000,"market":1680000,"repair":95000,"body":"Седан","photos":["assets/bmw-front.jpg","assets/bmw-rear.jpg","assets/bmw-side.jpg","assets/bmw-interior.jpg","assets/bmw-dashboard.jpg"]},{"name":"Mercedes-Benz C 180","year":"2013","engine":"1.6 бензин · АКПП","drive":"Задний","mileage":"154 000","buy":1050000,"market":1580000,"repair":85000,"body":"Седан","photos":["assets/mercedes-front.jpg","assets/mercedes-rear.jpg","assets/mercedes-side.jpg","assets/mercedes-interior.jpg","assets/mercedes-dashboard.jpg"]},{"name":"Toyota Camry","year":"2013","engine":"2.5 бензин · АКПП","drive":"Передний","mileage":"188 000","buy":1320000,"market":1880000,"repair":100000,"body":"Седан","photos":["assets/camry-front.jpg","assets/camry-dashboard.jpg"]},{"name":"Volkswagen Passat B7 1.8 TSI","year":"2015","engine":"1.8 бензин · DSG","drive":"Передний","mileage":"142 000","buy":1180000,"market":1590000,"repair":90000,"body":"Седан"},{"name":"Skoda Octavia A7 1.4 TSI","year":"2016","engine":"1.4 бензин · DSG","drive":"Передний","mileage":"126 000","buy":1120000,"market":1510000,"repair":75000,"body":"Лифтбек"},{"name":"Kia Sportage III 2.0","year":"2015","engine":"2.0 бензин · АКПП","drive":"Полный","mileage":"139 000","buy":1390000,"market":1840000,"repair":105000,"body":"Кроссовер"},{"name":"Hyundai Tucson III 2.0","year":"2016","engine":"2.0 бензин · АКПП","drive":"Передний","mileage":"118 000","buy":1480000,"market":1980000,"repair":95000,"body":"Кроссовер"},{"name":"Mazda 6 2.0","year":"2015","engine":"2.0 бензин · АКПП","drive":"Передний","mileage":"151 000","buy":1260000,"market":1690000,"repair":85000,"body":"Седан"},{"name":"Toyota RAV4 2.0","year":"2014","engine":"2.0 бензин · CVT","drive":"Полный","mileage":"176 000","buy":1580000,"market":2070000,"repair":115000,"body":"Кроссовер"},{"name":"Nissan X-Trail 2.0","year":"2015","engine":"2.0 бензин · CVT","drive":"Полный","mileage":"163 000","buy":1420000,"market":1890000,"repair":120000,"body":"Кроссовер"},{"name":"Honda CR-V 2.0","year":"2013","engine":"2.0 бензин · АКПП","drive":"Полный","mileage":"184 000","buy":1490000,"market":1980000,"repair":110000,"body":"Кроссовер"},{"name":"Lexus IS 250","year":"2012","engine":"2.5 бензин · АКПП","drive":"Задний","mileage":"171 000","buy":1530000,"market":2050000,"repair":125000,"body":"Седан"},{"name":"BMW X1 xDrive20i","year":"2014","engine":"2.0 бензин · АКПП","drive":"Полный","mileage":"158 000","buy":1640000,"market":2180000,"repair":135000,"body":"Кроссовер"},{"name":"Audi A4 1.8 TFSI","year":"2014","engine":"1.8 бензин · CVT","drive":"Передний","mileage":"149 000","buy":1270000,"market":1710000,"repair":115000,"body":"Седан"},{"name":"Mercedes-Benz E 200","year":"2012","engine":"2.0 бензин · АКПП","drive":"Задний","mileage":"193 000","buy":1580000,"market":2110000,"repair":145000,"body":"Седан"}];
