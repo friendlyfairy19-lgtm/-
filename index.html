@@ -197,6 +197,7 @@ if(!Array.isArray(state.active))state.active=[];state.active=state.active.filter
 function header(){return `<div class="topline"><span>${T('day')} ${state.day} · ${String(state.hour).padStart(2,'0')}:${String(state.minute).padStart(2,'0')}</span><span class="money">${T('budget')}: ${fmt(state.cash)}</span></div>`}
 function startShift(){
   state.gameStarted=true;
+  if(!Array.isArray(state.active)||state.active.length===0){state.shiftEnded=false;seedDay(false);}
   if(state.settings.music)startMusic();
   state.hour=10;
   state.minute=0;
@@ -334,7 +335,13 @@ document.addEventListener('pointerdown',()=>{if(state.gameStarted&&state.setting
 
 function showSplash(){const splash=document.getElementById('splash');if(!splash)return;splash.style.animation='none';splash.style.visibility='visible';splash.style.opacity='1';void splash.offsetWidth;splash.style.animation='fade 2s forwards';const logo=splash.querySelector('b');if(logo){logo.style.animation='none';void logo.offsetWidth;logo.style.animation='logo 2s ease';}}
 applyTheme();
-// First render is synchronous so the requests are present on the very first frame.
+// Repair empty or invalid saved request lists before the first render.
+state.active=Array.isArray(state.active)?state.active.filter(id=>Number.isInteger(id)&&id>=0&&id<catalog.length):[];
+state.dailySeen=Array.isArray(state.dailySeen)?state.dailySeen.filter(id=>Number.isInteger(id)&&id>=0&&id<catalog.length):[];
+if(!Array.isArray(state.deals))state.deals=[];
+if(!Array.isArray(state.logs))state.logs=[];
+if(state.gameStarted&&state.active.length===0&&(!state.shiftEnded||state.processedToday<dailyLimit())){state.shiftEnded=false;seedDay(false);}
+// First render is synchronous after request recovery.
 try{render();}catch(err){console.error('ROLF initial render failed',err);state.active=[];state.dailySeen=[];state.shiftEnded=false;seedDay(false);try{render();}catch(retryError){console.error('ROLF recovery render failed',retryError);app.innerHTML='<section class="card empty"><h2>Не удалось загрузить заявки</h2><p>Перезапусти приложение.</p></section>';}}
 // Replay the brand intro on every real app launch and restore the screen after iOS page resume.
 showSplash();
