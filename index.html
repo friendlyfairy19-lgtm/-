@@ -224,13 +224,22 @@ if(!Array.isArray(state.active))state.active=[];state.active=state.active.filter
 function header(){return `<div class="topline"><span>${T('day')} ${state.day} · ${String(state.hour).padStart(2,'0')}:${String(state.minute).padStart(2,'0')}</span><span class="money">${T('budget')}: ${fmt(state.cash)}</span></div>`}
 function startShift(){
   state.gameStarted=true;
+  state.tab='apps';
   if(!Array.isArray(state.active)||state.active.length===0){state.shiftEnded=false;seedDay(false);}
   if(state.settings.music)startMusic();
   state.hour=10;
   state.minute=0;
-  localStorage.setItem('rolf-save-v6',JSON.stringify(state));
-  document.getElementById('start-screen').style.display='none';
-  render();
+  save();
+  const start=document.getElementById('start-screen');
+  if(start){start.style.display='none';start.style.visibility='hidden';}
+  // Force iOS Safari to commit the overlay dismissal before painting the requests.
+  app.style.display='block';
+  app.style.visibility='visible';
+  void app.offsetHeight;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    try{render();void app.offsetHeight;}
+    catch(err){console.error('ROLF start render failed',err);app.innerHTML='<section class="card empty"><h2>Не удалось загрузить заявки</h2><p>Переключись на другую вкладку и вернись в «Заявки».</p></section>';}
+  }));
 }
 function resetGame(){
   if(!confirm('Начать игру сначала? Весь текущий прогресс будет потерян.'))return;
