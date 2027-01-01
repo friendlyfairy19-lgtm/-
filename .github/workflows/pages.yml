@@ -1,5 +1,6 @@
 name: Deploy ROLF to GitHub Pages
 
+# Retry deployment after Pages source was enabled in repository settings.
 on:
   push:
     branches:
