@@ -1,0 +1,120 @@
+name: Update ROLF game
+
+'on':
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  update-game:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+
+      - name: Update game
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("index.html")
+          s = p.read_text(encoding="utf-8")
+
+          def replace_once(old, new, label):
+              global s
+              count = s.count(old)
+              if count != 1:
+                  raise SystemExit(
+                      f"STOP: fragment '{label}' found {count} times; no safe update"
+                  )
+              s = s.replace(old, new, 1)
+
+          replace_once(
+              '<div id="splash"><b>РОЛЬФ</b></div>',
+              '''<div id="splash"><b>РОЛЬФ</b></div>
+          <div id="start-screen" style="display:none;position:fixed;inset:0;background:#fff;z-index:15;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px">
+            <div style="font-size:42px;font-weight:900;color:#d71920;margin-bottom:18px">РОЛЬФ</div>
+            <div style="font-size:22px;font-weight:700;margin-bottom:12px">Готовы начать рабочий день?</div>
+            <div style="color:#777;margin-bottom:24px">Рабочая смена с 10:00 до 19:00</div>
+            <button class="btn" onclick="startShift()">Начать смену</button>
+          </div>''',
+              "splash"
+          )
+
+          replace_once(
+              "shiftEnded:false,settings:{sound:true",
+              "shiftEnded:false,gameStarted:false,settings:{sound:true",
+              "gameStarted state"
+          )
+
+          replace_once(
+              "function render(){",
+              """function startShift(){
+            state.gameStarted=true;
+            state.hour=10;
+            state.minute=0;
+            localStorage.setItem('rolf-save-v6',JSON.stringify(state));
+            document.getElementById('start-screen').style.display='none';
+            render();
+          }
+          function resetGame(){
+            if(!confirm('Начать игру сначала? Весь текущий прогресс будет потерян.'))return;
+            localStorage.removeItem('rolf-save-v6');
+            location.reload();
+          }
+          function render(){""",
+              "start and reset functions"
+          )
+
+          replace_once(
+              '<button class="btn secondary" style="margin-top:12px" onclick="state.tab=\'menu\';render()">${T(\'back\')}</button></section>`}',
+              '''<div style="margin-top:20px;padding:14px;border:1px solid #ddd;border-radius:12px">
+            <b>Игровой процесс</b>
+            <button class="btn secondary" style="width:100%;margin-top:10px" onclick="resetGame()">Начать игру сначала</button>
+          </div>
+          <button class="btn secondary" style="margin-top:12px" onclick="state.tab='menu';render()">${T('back')}</button></section>`}''',
+              "gameplay settings"
+          )
+
+          replace_once(
+              "function advance(){state.hour++;if(state.hour>=19){state.hour=19;state.shiftEnded=true}render()}",
+              "function advance(){if(state.hour<19)state.hour++;if(state.hour>=19){state.hour=19;state.shiftEnded=true}localStorage.setItem('rolf-save-v6',JSON.stringify(state));render()}",
+              "workday clock"
+          )
+
+          replace_once(
+              "render();\n</script>",
+              """render();
+          if(!state.gameStarted){
+            document.getElementById('start-screen').style.display='flex';
+          }
+          </script>""",
+              "initial start screen"
+          )
+
+          p.write_text(s, encoding="utf-8")
+          print("Game updated successfully")
+          PY
+
+      - name: Check JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script>(.*?)</script>', s, re.S)
+          app = next(x for x in scripts if 'const catalog' in x)
+          Path('/tmp/rolf-check.js').write_text(app, encoding='utf-8')
+          PY
+          node --check /tmp/rolf-check.js
+
+      - name: Save changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Add start shift screen and gameplay reset"
+          git push
