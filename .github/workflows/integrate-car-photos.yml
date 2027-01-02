@@ -25,20 +25,18 @@ jobs:
               z.extractall(temp)
           assets = Path("assets/cars")
           assets.mkdir(parents=True, exist_ok=True)
-          for p in temp.glob("*.jpg"):
-              from PIL import Image
-              im = Image.open(p).convert("RGB")
-              out = assets / (p.stem + ".webp")
-              im.save(out, "WEBP", quality=52, method=6)
+          for photo in temp.glob("*.jpg"):
+              shutil.copy2(photo, assets / photo.name)
           p = Path("index.html")
           s = p.read_text(encoding="utf-8")
           marker = ',"body":"Седан"}];\nlet state='
           if s.count(marker) != 1:
               raise SystemExit(f"Catalog anchor count is {s.count(marker)}; refusing unsafe edit")
-          new_cars = ''',
-          {"name":"Kia Rio X-Line 1.6 Comfort","year":"2020","engine":"1.6 бензин · АКПП","drive":"Передний","mileage":"78 000","buy":1050000,"market":1390000,"repair":65000,"body":"Хэтчбек","photos":["assets/cars/kia_rio_x_line_2020_front.webp","assets/cars/kia_rio_x_line_2020_rear.webp","assets/cars/kia_rio_x_line_2020_steering_wheel_dashboard.webp"]},
-          {"name":"Kia Optima 2.4 Prestige","year":"2019","engine":"2.4 бензин · АКПП","drive":"Передний","mileage":"92 000","buy":1650000,"market":2140000,"repair":95000,"body":"Седан","photos":["assets/cars/kia_optima_2019_front.webp","assets/cars/kia_optima_2019_rear.webp","assets/cars/kia_optima_2019_steering_wheel_dashboard.webp"]},
-          {"name":"Hyundai Tucson III 2.0 Comfort","year":"2018","engine":"2.0 бензин · АКПП","drive":"Передний","mileage":"86 000","buy":1690000,"market":2190000,"repair":100000,"body":"Кроссовер","photos":["assets/cars/hyundai_tucson_2018_front.webp","assets/cars/hyundai_tucson_2018_rear.webp","assets/cars/hyundai_tucson_2018_steering_wheel_dashboard.webp"]}'''
+          new_cars = """
+          ,{"name":"Kia Rio X-Line 1.6 Comfort","year":"2020","engine":"1.6 бензин · АКПП","drive":"Передний","mileage":"78 000","buy":1050000,"market":1390000,"repair":65000,"body":"Хэтчбек","photos":["assets/cars/kia_rio_x_line_2020_front.jpg","assets/cars/kia_rio_x_line_2020_rear.jpg","assets/cars/kia_rio_x_line_2020_steering_wheel_dashboard.jpg"]}
+          ,{"name":"Kia Optima 2.4 Prestige","year":"2019","engine":"2.4 бензин · АКПП","drive":"Передний","mileage":"92 000","buy":1650000,"market":2140000,"repair":95000,"body":"Седан","photos":["assets/cars/kia_optima_2019_front.jpg","assets/cars/kia_optima_2019_rear.jpg","assets/cars/kia_optima_2019_steering_wheel_dashboard.jpg"]}
+          ,{"name":"Hyundai Tucson III 2.0 Comfort","year":"2018","engine":"2.0 бензин · АКПП","drive":"Передний","mileage":"86 000","buy":1690000,"market":2190000,"repair":100000,"body":"Кроссовер","photos":["assets/cars/hyundai_tucson_2018_front.jpg","assets/cars/hyundai_tucson_2018_rear.jpg","assets/cars/hyundai_tucson_2018_steering_wheel_dashboard.jpg"]}
+          """
           s = s.replace(marker, ',"body":"Седан"' + new_cars + '];\nlet state=', 1)
           p.write_text(s, encoding="utf-8")
           print("Added 3 cars; original 15 catalog entries retained.")
