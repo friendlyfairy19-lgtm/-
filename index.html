@@ -139,7 +139,7 @@ body[data-theme="dark"] #app input[type="range"]::-moz-range-track{border:0!impo
 <button data-tab="menu"><i>Меню</i></button>
 </nav>
 <script>
-const catalog = [{"name":"BMW 320i","year":"2014","engine":"2.0 бензин · АКПП","drive":"Задний","mileage":"168 000","buy":1120000,"market":1680000,"repair":95000,"body":"Седан","photos":["assets/bmw-front.jpg","assets/bmw-rear.jpg","assets/bmw-side.jpg","assets/bmw-interior.jpg","assets/bmw-dashboard.jpg"]},{"name":"Mercedes-Benz C 180","year":"2013","engine":"1.6 бензин · АКПП","drive":"Задний","mileage":"154 000","buy":1050000,"market":1580000,"repair":85000,"body":"Седан","photos":["assets/mercedes-front.jpg","assets/mercedes-rear.jpg","assets/mercedes-side.jpg","assets/mercedes-interior.jpg","assets/mercedes-dashboard.jpg"]},{"name":"Toyota Camry","year":"2013","engine":"2.5 бензин · АКПП","drive":"Передний","mileage":"188 000","buy":1320000,"market":1880000,"repair":100000,"body":"Седан","photos":["assets/camry-front.jpg","assets/camry-dashboard.jpg"]},{"name":"Volkswagen Passat B7 1.8 TSI","year":"2015","engine":"1.8 бензин · DSG","drive":"Передний","mileage":"142 000","buy":1180000,"market":1590000,"repair":90000,"body":"Седан"},{"name":"Skoda Octavia A7 1.4 TSI","year":"2016","engine":"1.4 бензин · DSG","drive":"Передний","mileage":"126 000","buy":1120000,"market":1510000,"repair":75000,"body":"Лифтбек"},{"name":"Kia Sportage III 2.0","year":"2015","engine":"2.0 бензин · АКПП","drive":"Полный","mileage":"139 000","buy":1390000,"market":1840000,"repair":105000,"body":"Кроссовер"},{"name":"Hyundai Tucson III 2.0","year":"2016","engine":"2.0 бензин · АКПП","drive":"Передний","mileage":"118 000","buy":1480000,"market":1980000,"repair":95000,"body":"Кроссовер"},{"name":"Mazda 6 2.0","year":"2015","engine":"2.0 бензин · АКПП","drive":"Передний","mileage":"151 000","buy":1260000,"market":1690000,"repair":85000,"body":"Седан"},{"name":"Toyota RAV4 2.0","year":"2014","engine":"2.0 бензин · CVT","drive":"Полный","mileage":"176 000","buy":1580000,"market":2070000,"repair":115000,"body":"Кроссовер"},{"name":"Nissan X-Trail 2.0","year":"2015","engine":"2.0 бензин · CVT","drive":"Полный","mileage":"163 000","buy":1420000,"market":1890000,"repair":120000,"body":"Кроссовер"},{"name":"Honda CR-V 2.0","year":"2013","engine":"2.0 бензин · АКПП","drive":"Полный","mileage":"184 000","buy":1490000,"market":1980000,"repair":110000,"body":"Кроссовер"},{"name":"Lexus IS 250","year":"2012","engine":"2.5 бензин · АКПП","drive":"Задний","mileage":"171 000","buy":1530000,"market":2050000,"repair":125000,"body":"Седан"},{"name":"BMW X1 xDrive20i","year":"2014","engine":"2.0 бензин · АКПП","drive":"Полный","mileage":"158 000","buy":1640000,"market":2180000,"repair":135000,"body":"Кроссовер"},{"name":"Audi A4 1.8 TFSI","year":"2014","engine":"1.8 бензин · CVT","drive":"Передний","mileage":"149 000","buy":1270000,"market":1710000,"repair":115000,"body":"Седан"},{"name":"Mercedes-Benz E 200","year":"2012","engine":"2.0 бензин · АКПП","drive":"Задний","mileage":"193 000","buy":1580000,"market":2110000,"repair":145000,"body":"Седан"}];
+const catalog = [{"name":"BMW 320i","year":"2014","engine":"2.0 бензин · АКПП","drive":"Задний","mileage":"168 000","buy":1120000,"market":1680000,"repair":95000,"body":"Седан","photos":["assets/bmw-front.jpg","assets/bmw-rear.jpg","assets/bmw-side.jpg","assets/bmw-interior.jpg","assets/bmw-dashboard.jpg"]},{"name":"Mercedes-Benz C 180","year":"2013","engine":"1.6 бензин · АКПП","drive":"Задний","mileage":"154 000","buy":1050000,"market":1580000,"repair":85000,"body":"Седан","photos":["assets/mercedes-front.jpg","assets/mercedes-rear.jpg","assets/mercedes-side.jpg","assets/mercedes-interior.jpg","assets/mercedes-dashboard.jpg"]},{"name":"Toyota Camry","year":"2013","engine":"2.5 бензин · АКПП","drive":"Передний","mileage":"188 000","buy":1320000,"market":1880000,"repair":100000,"body":"Седан","photos":["assets/camry-front.jpg","assets/camry-dashboard.jpg"]},{"name":"Volkswagen Passat B7 1.8 TSI","year":"2015","engine":"1.8 бензин · DSG","drive":"Передний","mileage":"142 000","buy":1180000,"market":1590000,"repair":90000,"body":"Седан"},{"name":"Skoda Octavia A7 1.4 TSI","year":"2016","engine":"1.4 бензин · DSG","drive":"Передний","mileage":"126 000","buy":1120000,"market":1510000,"repair":75000,"body":"Лифтбек"},{"name":"Kia Sportage III 2.0","year":"2015","engine":"2.0 бензин · АКПП","drive":"Полный","mileage":"139 000","buy":1390000,"market":1840000,"repair":105000,"body":"Кроссовер"},{"name":"Hyundai Tucson III 2.0","year":"2016","engine":"2.0 бензин · АКПП","drive":"Передний","mileage":"118 000","buy":1480000,"market":1980000,"repair":95000,"body":"Кроссовер"},{"name":"Mazda 6 2.0","year":"2015","engine":"2.0 бензин · АКПП","drive":"Передний","mileage":"151 000","buy":1260000,"market":1690000,"repair":85000,"body":"Седан"},{"name":"Toyota RAV4 2.0","year":"2014","engine":"2.0 бензин · CVT","drive":"Полный","mileage":"176 000","buy":1580000,"market":2070000,"repair":115000,"body":"Кроссовер"},{"name":"Nissan X-Trail 2.0","year":"2015","engine":"2.0 бензин · CVT","drive":"Полный","mileage":"163 000","buy":1420000,"market":1890000,"repair":120000,"body":"Кроссовер"},{"name":"Honda CR-V 2.0","year":"2013","engine":"2.0 бензин · АКПП","drive":"Полный","mileage":"184 000","buy":1490000,"market":1980000,"repair":110000,"body":"Кроссовер"},{"name":"Lexus IS 250","year":"2012","engine":"2.5 бензин · АКПП","drive":"Задний","mileage":"171 000","buy":1530000,"market":2050000,"repair":125000,"body":"Седан"},{"name":"BMW X1 xDrive20i","year":"2014","engine":"2.0 бензин · АКПП","drive":"Полный","mileage":"158 000","buy":1640000,"market":2180000,"repair":135000,"body":"Кроссовер"},{"name":"Audi A4 1.8 TFSI","year":"2014","engine":"1.8 бензин · CVT","drive":"Передний","mileage":"149 000","buy":1270000,"market":1710000,"repair":115000,"body":"Седан"},{"name":"Mercedes-Benz E 200","year":"2012","engine":"2.0 бензин · АКПП","drive":"Задний","mileage":"193 000","buy":1580000,"market":2110000,"repair":145000,"body":"Седан"},{"name":"Kia Rio X-Line 2020 Comfort","year":"2020","engine":"1.6 бензин · АКПП","drive":"Передний","mileage":"78 000","buy":1150000,"market":1450000,"repair":65000,"body":"Хэтчбек","photos":["kia_rio_x_line_2020_front.jpg","kia_rio_x_line_2020_rear.jpg","kia_rio_x_line_2020_steering_wheel_dashboard.jpg"]},{"name":"Kia Optima 2019 Prestige","year":"2019","engine":"2.4 бензин · АКПП","drive":"Передний","mileage":"112 000","buy":1850000,"market":2350000,"repair":110000,"body":"Седан","photos":["kia_optima_2019_front.jpg","kia_optima_2019_rear.jpg","kia_optima_2019_steering_wheel_dashboard.jpg"]},{"name":"Hyundai Tucson 2018 Comfort","year":"2018","engine":"2.0 бензин · АКПП","drive":"Полный","mileage":"126 000","buy":1900000,"market":2450000,"repair":125000,"body":"Кроссовер","photos":["hyundai_tucson_2018_front.jpg","hyundai_tucson_2018_rear.jpg","hyundai_tucson_2018_steering_wheel_dashboard.jpg"]}];
 let state={
  cash:4000000,day:1,hour:10,minute:0,tab:'apps',next:0,
  active:[],dailySeen:[],processedToday:0,gallery:{},offers:{},inspections:{},
@@ -472,6 +472,39 @@ function bindNavigation(){
   render();
  });
 }
+
+/* Load the nine approved car photos from the uploaded ZIP in the same-origin site. */
+async function loadAddedCarPhotos(){
+ try{
+  const response=await fetch('./rolf_9_car_photos.zip',{cache:'no-store'});
+  if(!response.ok)throw new Error('Photo archive HTTP '+response.status);
+  const bytes=await response.arrayBuffer(),view=new DataView(bytes);
+  let eocd=-1;
+  for(let i=bytes.byteLength-22;i>=Math.max(0,bytes.byteLength-65558);i--){if(view.getUint32(i,true)===0x06054b50){eocd=i;break;}}
+  if(eocd<0)throw new Error('ZIP directory not found');
+  const count=view.getUint16(eocd+10,true),dirOffset=view.getUint32(eocd+16,true);
+  let pos=dirOffset;
+  const wanted=new Set(['kia_rio_x_line_2020_front.jpg','kia_rio_x_line_2020_rear.jpg','kia_rio_x_line_2020_steering_wheel_dashboard.jpg','kia_optima_2019_front.jpg','kia_optima_2019_rear.jpg','kia_optima_2019_steering_wheel_dashboard.jpg','hyundai_tucson_2018_front.jpg','hyundai_tucson_2018_rear.jpg','hyundai_tucson_2018_steering_wheel_dashboard.jpg']);
+  const urls={};
+  for(let n=0;n<count;n++){
+   if(view.getUint32(pos,true)!==0x02014b50)throw new Error('Invalid ZIP entry');
+   const method=view.getUint16(pos+10,true),compressed=view.getUint32(pos+20,true),nameLen=view.getUint16(pos+28,true),extraLen=view.getUint16(pos+30,true),commentLen=view.getUint16(pos+32,true),localOffset=view.getUint32(pos+42,true);
+   const name=new TextDecoder().decode(new Uint8Array(bytes,pos+46,nameLen));
+   if(wanted.has(name)){
+    const localNameLen=view.getUint16(localOffset+26,true),localExtraLen=view.getUint16(localOffset+28,true),start=localOffset+30+localNameLen+localExtraLen;
+    let data=bytes.slice(start,start+compressed);
+    if(method===8)data=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    else if(method!==0)throw new Error('Unsupported ZIP compression '+method);
+    urls[name]=URL.createObjectURL(new Blob([data],{type:'image/jpeg'}));
+   }
+   pos+=46+nameLen+extraLen+commentLen;
+  }
+  for(let id=15;id<18;id++)catalog[id].photos=catalog[id].photos.map(name=>urls[name]||'');
+  if(Object.keys(urls).length!==9)throw new Error('Loaded '+Object.keys(urls).length+' of 9 photos');
+  render();
+ }catch(error){console.error('ROLF car photos could not be loaded',error);}
+}
+
 bindNavigation();
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('nav button'))feedback('tap')});
 document.addEventListener('pointerdown',()=>{unlockSound();if(state.gameStarted&&state.settings.music)startMusic();},{capture:true});
@@ -487,6 +520,8 @@ if(!Array.isArray(state.logs))state.logs=[];
 if(state.gameStarted&&state.active.length===0&&!state.shiftEnded){seedDay(false);}
 // First render is synchronous after request recovery.
 try{render();}catch(err){console.error('ROLF initial render failed',err);state.active=[];state.dailySeen=[];state.shiftEnded=false;seedDay(false);try{render();}catch(retryError){console.error('ROLF recovery render failed',retryError);app.innerHTML='<section class="card empty"><h2>Не удалось загрузить заявки</h2><p>Перезапусти приложение.</p></section>';}}
+// Load additional gallery images after the first stable render.
+loadAddedCarPhotos();
 // Replay the brand intro on every real app launch and restore the screen after iOS page resume.
 showSplash();
 window.addEventListener('pageshow',()=>{showSplash();try{applyTheme();render();}catch(err){console.error('ROLF pageshow render failed',err);}});
