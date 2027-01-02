@@ -473,34 +473,34 @@ function bindNavigation(){
  });
 }
 
-/* Load the nine approved car photos from the uploaded ZIP in the same-origin site. */
+/* Load approved gallery photos with a ZIP inflater fallback for Safari. */
 async function loadAddedCarPhotos(){
  try{
   const response=await fetch('./rolf_9_car_photos.zip',{cache:'no-store'});
   if(!response.ok)throw new Error('Photo archive HTTP '+response.status);
-  const bytes=await response.arrayBuffer(),view=new DataView(bytes);
-  let eocd=-1;
-  for(let i=bytes.byteLength-22;i>=Math.max(0,bytes.byteLength-65558);i--){if(view.getUint32(i,true)===0x06054b50){eocd=i;break;}}
-  if(eocd<0)throw new Error('ZIP directory not found');
-  const count=view.getUint16(eocd+10,true),dirOffset=view.getUint32(eocd+16,true);
-  let pos=dirOffset;
-  const wanted=new Set(['kia_rio_x_line_2020_front.jpg','kia_rio_x_line_2020_rear.jpg','kia_rio_x_line_2020_steering_wheel_dashboard.jpg','kia_optima_2019_front.jpg','kia_optima_2019_rear.jpg','kia_optima_2019_steering_wheel_dashboard.jpg','hyundai_tucson_2018_front.jpg','hyundai_tucson_2018_rear.jpg','hyundai_tucson_2018_steering_wheel_dashboard.jpg']);
-  const urls={};
-  for(let n=0;n<count;n++){
-   if(view.getUint32(pos,true)!==0x02014b50)throw new Error('Invalid ZIP entry');
-   const method=view.getUint16(pos+10,true),compressed=view.getUint32(pos+20,true),nameLen=view.getUint16(pos+28,true),extraLen=view.getUint16(pos+30,true),commentLen=view.getUint16(pos+32,true),localOffset=view.getUint32(pos+42,true);
-   const name=new TextDecoder().decode(new Uint8Array(bytes,pos+46,nameLen));
-   if(wanted.has(name)){
-    const localNameLen=view.getUint16(localOffset+26,true),localExtraLen=view.getUint16(localOffset+28,true),start=localOffset+30+localNameLen+localExtraLen;
-    let data=bytes.slice(start,start+compressed);
-    if(method===8)data=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
-    else if(method!==0)throw new Error('Unsupported ZIP compression '+method);
-    urls[name]=URL.createObjectURL(new Blob([data],{type:'image/jpeg'}));
-   }
-   pos+=46+nameLen+extraLen+commentLen;
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  if(!window.fflate){
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js';
+    script.onload=resolve;script.onerror=()=>reject(new Error('ZIP decoder could not load'));
+    document.head.appendChild(script);
+   });
   }
-  for(let id=15;id<18;id++)catalog[id].photos=catalog[id].photos.map(name=>urls[name]||'');
-  if(Object.keys(urls).length!==9)throw new Error('Loaded '+Object.keys(urls).length+' of 9 photos');
+  if(!window.fflate||typeof window.fflate.unzipSync!=='function')throw new Error('ZIP decoder unavailable');
+  const files=window.fflate.unzipSync(bytes);
+  const wanted=[
+   'kia_rio_x_line_2020_front.jpg','kia_rio_x_line_2020_rear.jpg','kia_rio_x_line_2020_steering_wheel_dashboard.jpg',
+   'kia_optima_2019_front.jpg','kia_optima_2019_rear.jpg','kia_optima_2019_steering_wheel_dashboard.jpg',
+   'hyundai_tucson_2018_front.jpg','hyundai_tucson_2018_rear.jpg','hyundai_tucson_2018_steering_wheel_dashboard.jpg'
+  ];
+  const urls={};
+  for(const name of wanted){
+   const data=files[name];
+   if(!data||!data.length)throw new Error('Missing photo: '+name);
+   urls[name]=URL.createObjectURL(new Blob([data],{type:'image/jpeg'}));
+  }
+  for(let id=15;id<18;id++)catalog[id].photos=catalog[id].photos.map(name=>urls[name]);
   render();
  }catch(error){console.error('ROLF car photos could not be loaded',error);}
 }
