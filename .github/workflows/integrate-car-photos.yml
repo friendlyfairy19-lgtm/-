@@ -1,0 +1,66 @@
+name: Integrate ROLF car photos
+'on':
+  push:
+    branches:
+      - integrate-car-photos
+permissions:
+  contents: write
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract photos and extend catalog
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import shutil
+          archive = Path("rolf_9_car_photos.zip")
+          if not archive.exists():
+              raise SystemExit("Photo archive is missing")
+          temp = Path("/tmp/rolf-photos")
+          temp.mkdir(exist_ok=True)
+          with ZipFile(archive) as z:
+              z.extractall(temp)
+          assets = Path("assets/cars")
+          assets.mkdir(parents=True, exist_ok=True)
+          for p in temp.glob("*.jpg"):
+              from PIL import Image
+              im = Image.open(p).convert("RGB")
+              out = assets / (p.stem + ".webp")
+              im.save(out, "WEBP", quality=52, method=6)
+          p = Path("index.html")
+          s = p.read_text(encoding="utf-8")
+          marker = ',"body":"Седан"}];\nlet state='
+          if s.count(marker) != 1:
+              raise SystemExit(f"Catalog anchor count is {s.count(marker)}; refusing unsafe edit")
+          new_cars = ''',
+          {"name":"Kia Rio X-Line 1.6 Comfort","year":"2020","engine":"1.6 бензин · АКПП","drive":"Передний","mileage":"78 000","buy":1050000,"market":1390000,"repair":65000,"body":"Хэтчбек","photos":["assets/cars/kia_rio_x_line_2020_front.webp","assets/cars/kia_rio_x_line_2020_rear.webp","assets/cars/kia_rio_x_line_2020_steering_wheel_dashboard.webp"]},
+          {"name":"Kia Optima 2.4 Prestige","year":"2019","engine":"2.4 бензин · АКПП","drive":"Передний","mileage":"92 000","buy":1650000,"market":2140000,"repair":95000,"body":"Седан","photos":["assets/cars/kia_optima_2019_front.webp","assets/cars/kia_optima_2019_rear.webp","assets/cars/kia_optima_2019_steering_wheel_dashboard.webp"]},
+          {"name":"Hyundai Tucson III 2.0 Comfort","year":"2018","engine":"2.0 бензин · АКПП","drive":"Передний","mileage":"86 000","buy":1690000,"market":2190000,"repair":100000,"body":"Кроссовер","photos":["assets/cars/hyundai_tucson_2018_front.webp","assets/cars/hyundai_tucson_2018_rear.webp","assets/cars/hyundai_tucson_2018_steering_wheel_dashboard.webp"]}'''
+          s = s.replace(marker, ',"body":"Седан"' + new_cars + '];\nlet state=', 1)
+          p.write_text(s, encoding="utf-8")
+          print("Added 3 cars; original 15 catalog entries retained.")
+          PY
+      - name: Validate JavaScript
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script>(.*?)</script>', s, re.S)
+          app = next(x for x in scripts if 'const catalog' in x)
+          Path('/tmp/rolf-check.js').write_text(app, encoding='utf-8')
+          assert app.count('"name":') == 18, f"Expected 18 cars, found {app.count(chr(34)+'name'+chr(34)+':')}"
+          PY
+          node --check /tmp/rolf-check.js
+      - name: Commit integrated build
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html assets/cars
+          if ! git diff --cached --quiet; then
+            git commit -m "Add three cars and nine gallery photos"
+            git push
+          fi
